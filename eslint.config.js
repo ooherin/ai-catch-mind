@@ -16,6 +16,14 @@ export default tseslint.config(
     rules: {
       'local/no-comments': 'error',
       'local/blank-line-between-shapes': 'error',
+      'local/blank-line-after-guard': 'error',
+    },
+  },
+  {
+    files: ['{apps,packages}/**/*.{ts,tsx}'],
+    rules: {
+      'local/exhaustive-switch': 'error',
+      'local/no-readonly': 'error',
     },
   },
   {
