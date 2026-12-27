@@ -9,7 +9,7 @@
 - `packages/shared`: 게임 상수와 WebSocket 메시지의 Zod 스키마
 - `.claude/rules`: 코드 컨벤션. 규칙 하나가 파일 하나다
 - `packages/eslint-plugin`: 컨벤션을 검사하는 ESLint 규칙
-- `.claude/hooks`: Claude Code가 규칙을 어기면 막는 훅
+- `.claude/hooks`: Claude Code가 고친 파일을 바로 린트하는 훅
 
 ## 명령
 
