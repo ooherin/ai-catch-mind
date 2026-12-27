@@ -34,6 +34,13 @@
 - 늦게 온 응답은 `turnId`가 다르면 버린다. 4초 넘게 응답이 없으면 호출을 취소한다.
 - 그리는 중인 선은 React 상태가 아니라 Canvas에 직접 그린다. 다시 렌더링하느라 선이 끊기는 일을 막는다.
 
+## 배포
+
+- 기능 PR은 `staging`으로 올린다. 합치면 Railway staging에 배포하고, 확인을 통과하면 `staging` → `main` PR이 자동으로 열린다.
+- 그 PR을 합치면 운영에 배포한다. 확인에 실패하면 직전 버전을 다시 배포한다.
+- `staging` → `main` PR은 merge commit으로 합친다. squash하면 두 브랜치의 이력이 갈라져 다음 PR에 이미 배포한 변경이 다시 나온다.
+- 배포 토큰은 GitHub의 `staging`, `production` 환경 비밀값 `RAILWAY_TOKEN`에만 둔다.
+
 ## 작업 규칙
 
 - `main`에 직접 푸시하지 않는다. 모든 변경은 풀 리퀘스트로 리뷰와 승인을 받은 뒤 합친다.
