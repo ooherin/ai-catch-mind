@@ -185,6 +185,9 @@ importers:
 
   .:
     devDependencies:
+      '@ai-catch-mind/eslint-plugin':
+        specifier: workspace:*
+        version: link:packages/eslint-plugin
       '@eslint/js':
         specifier: ^10.0.0
         version: 10.0.1(eslint@10.17.0)
@@ -253,6 +256,8 @@ importers:
       vite:
         specifier: ^8.4.6
         version: 8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.16)
+
+  packages/eslint-plugin: {}
 
   packages/shared:
     dependencies:
