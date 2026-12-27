@@ -8,13 +8,10 @@ describe('pickWords', () => {
     expect(new Set(picked).size).toBe(WORDS.length);
   });
 
-  it.each([
-    ['가장 작은', 0],
-    ['가장 큰', 1 - Number.EPSILON],
-  ])('random이 %s 값이어도 요청한 개수를 고른다', (_, value) => {
-    const picked = pickWords(5, () => value);
+  it('요청한 개수만큼 제시어에서 고른다', () => {
+    const picked = pickWords(5);
     expect(picked).toHaveLength(5);
-    expect(picked).not.toContain(undefined);
+    expect(WORDS).toEqual(expect.arrayContaining(picked));
   });
 
   it('제시어보다 많이 요청하면 오류를 낸다', () => {

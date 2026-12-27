@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalize } from './judge';
+import { normalizeAnswer } from './answer';
 import { WORDS } from './words';
 
 describe('WORDS', () => {
@@ -8,6 +8,6 @@ describe('WORDS', () => {
   });
 
   it('같은 제시어가 두 번 들어 있지 않다', () => {
-    expect(new Set(WORDS.map(normalize)).size).toBe(WORDS.length);
+    expect(new Set(WORDS.map(normalizeAnswer)).size).toBe(WORDS.length);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCorrectGuess } from './judge';
+import { isCorrectGuess } from './answer';
 
 describe('isCorrectGuess', () => {
   it.each([

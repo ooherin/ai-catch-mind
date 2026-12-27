@@ -66,7 +66,7 @@ describe('parseServerMessage', () => {
       turnId: 'turn-1',
       turnNumber: 1,
       word: '자전거',
-      endsAt: 1_800_000_015_000,
+      drawingEndsAt: 1_800_000_015_000,
       serverNow: 1_800_000_000_000,
     },
     { type: ServerMessageType.AiThinking, turnId: 'turn-1', seq: 1 },
