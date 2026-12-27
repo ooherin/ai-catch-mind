@@ -6,4 +6,4 @@ export interface GuessRequest {
   signal: AbortSignal;
 }
 
-export type RequestGuess = (request: GuessRequest) => Promise<AiGuess>;
+export type RequestGuess = (request: GuessRequest) => Promise<AiGuess | null>;

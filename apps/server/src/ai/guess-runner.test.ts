@@ -1,4 +1,5 @@
 import {
+  AI_SILENT_MS,
   AI_TIMEOUT_MS,
   ServerMessageType,
   type ServerMessage,
@@ -49,6 +50,8 @@ const requestAt = (index: number) => {
   return request;
 };
 
+const waitUntilAiSpeaks = () => vi.advanceTimersByTimeAsync(AI_SILENT_MS);
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -63,7 +66,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('처음 7초 동안 온 그림은 최신 1장만 7초가 되면 보낸다', async () => {
+  draw(1);
+  await vi.advanceTimersByTimeAsync(AI_SILENT_MS - 1);
+  draw(2);
+  expect(requests).toHaveLength(0);
+
+  await vi.advanceTimersByTimeAsync(1);
+  expect(requests.map(({ image }) => image)).toEqual(['그림 2']);
+});
+
 it('응답을 기다리는 동안 온 그림은 최신 1장만 이어서 보낸다', async () => {
+  await waitUntilAiSpeaks();
   draw(1);
   draw(2);
   draw(3);
@@ -75,6 +89,7 @@ it('응답을 기다리는 동안 온 그림은 최신 1장만 이어서 보낸�
 });
 
 it('이미 틀린 추측을 다음 요청에 함께 보낸다', async () => {
+  await waitUntilAiSpeaks();
   draw(1);
   await requestAt(0).answer('안경');
   draw(2);
@@ -83,6 +98,7 @@ it('이미 틀린 추측을 다음 요청에 함께 보낸다', async () => {
 });
 
 it('4초 넘게 응답이 없으면 취소하고 최신 그림으로 다시 시도한다', async () => {
+  await waitUntilAiSpeaks();
   draw(1);
   draw(2);
   await vi.advanceTimersByTimeAsync(AI_TIMEOUT_MS);
@@ -93,6 +109,7 @@ it('4초 넘게 응답이 없으면 취소하고 최신 그림으로 다시 시�
 });
 
 it('정답이면 기다리던 그림을 버린다', async () => {
+  await waitUntilAiSpeaks();
   draw(1);
   draw(2);
   await requestAt(0).answer('자전거');
@@ -108,13 +125,15 @@ it('문제가 끝나면 진행 중인 호출을 취소하고 다음 문제를 �
   await vi.advanceTimersByTimeAsync(3_100);
   expect(requestAt(0).signal.aborted).toBe(true);
   await vi.advanceTimersByTimeAsync(2_000);
+  await waitUntilAiSpeaks();
   draw(2);
 
   expect(requestAt(1).image).toBe('그림 2');
   expect(console.error).not.toHaveBeenCalled();
 });
 
-it('게임을 멈추면 진행 중인 호출을 취소한다', () => {
+it('게임을 멈추면 진행 중인 호출을 취소한다', async () => {
+  await waitUntilAiSpeaks();
   draw(1);
   game.stop();
 

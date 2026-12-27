@@ -8,7 +8,9 @@ import {
 import {
   moveToNextTurnStateIfDue,
   judgeGuess,
+  markDrawingReceived,
   markGuessBegun,
+  silentMsLeft,
   canBeginGuess,
   createGame,
   currentTurn,
@@ -54,6 +56,14 @@ export class GameSession {
   skip(turnId: string): void {
     const now = Date.now();
     this.update(skipTurn(this.game, turnId, now), now);
+  }
+
+  receiveDrawing(turnId: string): void {
+    this.game = markDrawingReceived(this.game, turnId);
+  }
+
+  silentMsLeft(): number {
+    return silentMsLeft(this.game, Date.now());
   }
 
   canBeginGuess(turnId: string): boolean {

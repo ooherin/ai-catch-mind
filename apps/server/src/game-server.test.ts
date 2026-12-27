@@ -1,6 +1,7 @@
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import {
+  AI_SILENT_MS,
   ClientMessageType,
   ServerMessageType,
   WEB_SOCKET_PATH,
@@ -8,7 +9,7 @@ import {
   type ClientMessage,
   type ServerMessage,
 } from '@ai-catch-mind/shared';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import type { RequestGuess } from './ai/request-guess';
 import { createApp } from './app';
@@ -16,7 +17,14 @@ import { attachGameServer } from './game-server';
 
 const cleanups: (() => unknown)[] = [];
 
+const skipSilentTime = () => vi.setSystemTime(Date.now() + AI_SILENT_MS);
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+});
+
 afterEach(async () => {
+  vi.useRealTimers();
   for (const cleanup of cleanups.splice(0)) await cleanup();
 });
 
@@ -64,6 +72,7 @@ it('그림을 보내면 AI의 추측이 돌아온다', async () => {
   const { send, waitFor } = await connect(answerWrong);
   send({ type: ClientMessageType.GameStart });
   const started = await waitFor(ServerMessageType.TurnStarted);
+  skipSilentTime();
   send({
     type: ClientMessageType.DrawingSnapshot,
     turnId: started.turnId,
@@ -102,6 +111,7 @@ it('연결이 끊기면 진행 중인 AI 호출을 취소한다', async () => {
   });
   send({ type: ClientMessageType.GameStart });
   const started = await waitFor(ServerMessageType.TurnStarted);
+  skipSilentTime();
   send({
     type: ClientMessageType.DrawingSnapshot,
     turnId: started.turnId,

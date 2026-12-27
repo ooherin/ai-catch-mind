@@ -1,5 +1,6 @@
 import {
   AI_ANSWER_EXTRA_MS,
+  AI_SILENT_MS,
   DRAWING_DURATION_MS,
   TURN_RESULT_MS,
   TurnOutcome,
@@ -44,7 +45,16 @@ export function canBeginGuess(
   const canUseLastGuess =
     canAnswer(game, turnId, now) && !currentTurn(game).hasLastGuess;
 
-  return canDraw(game, turnId, now) || canUseLastGuess;
+  return (
+    silentMsLeft(game, now) === 0 &&
+    (canDraw(game, turnId, now) || canUseLastGuess)
+  );
+}
+
+export function silentMsLeft(game: Game, now: number): number {
+  if (game.turnState.name !== TurnStateName.Drawing) return 0;
+
+  return Math.max(0, game.turnState.silentEndsAt - now);
 }
 
 export function createGame(
@@ -66,10 +76,16 @@ export function createGame(
   };
 }
 
+export function markDrawingReceived(game: Game, turnId: string): Game {
+  return currentTurn(game).id === turnId
+    ? updateTurn(game, { hasDrawing: true })
+    : game;
+}
+
 export function markGuessBegun(game: Game, now: number): Game {
   const isLastGuess = !canDraw(game, currentTurn(game).id, now);
 
-  return updateTurn(game, { hasDrawing: true, hasLastGuess: isLastGuess });
+  return updateTurn(game, { hasLastGuess: isLastGuess });
 }
 
 export function skipTurn(game: Game, turnId: string, now: number): Game {
@@ -133,6 +149,7 @@ function createDrawingState(now: number): TurnState {
 
   return {
     name: TurnStateName.Drawing,
+    silentEndsAt: now + AI_SILENT_MS,
     drawingEndsAt,
     endsAt: drawingEndsAt + AI_ANSWER_EXTRA_MS,
   };

@@ -1,4 +1,5 @@
 import {
+  AI_SILENT_MS,
   ServerMessageType,
   TurnOutcome,
   serverMessageSchema,
@@ -27,6 +28,8 @@ const turnId = () => {
 
   return last.turnId;
 };
+
+const waitUntilAiSpeaks = () => vi.advanceTimersByTime(AI_SILENT_MS);
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -74,7 +77,7 @@ describe('GameSession', () => {
 
   it('정답이면 추측, 결과, 다음 문제 순서로 알린다', () => {
     const first = turnId();
-    vi.advanceTimersByTime(4_000);
+    waitUntilAiSpeaks();
     session.beginGuess(first, 1);
     vi.advanceTimersByTime(1_000);
     session.finishGuess(first, 1, say('자전거'));
@@ -92,6 +95,7 @@ describe('GameSession', () => {
   });
 
   it('AI 호출은 동시에 하나만 허용한다', () => {
+    waitUntilAiSpeaks();
     session.beginGuess(turnId(), 1);
     expect(session.canBeginGuess(turnId())).toBe(false);
     session.beginGuess(turnId(), 2);
@@ -103,8 +107,9 @@ describe('GameSession', () => {
   });
 
   it('15초 전에 보낸 그림의 정답은 18초 전에 오면 점수가 된다', () => {
+    waitUntilAiSpeaks();
     session.beginGuess(turnId(), 1);
-    vi.advanceTimersByTime(17_900);
+    vi.advanceTimersByTime(10_900);
     expect(types()).not.toContain(ServerMessageType.TurnEnded);
     session.finishGuess(turnId(), 1, say('자전거'));
     expect(sent.at(-1)).toMatchObject({
@@ -114,8 +119,9 @@ describe('GameSession', () => {
   });
 
   it('응답이 18초까지 오지 않으면 시간 초과로 끝낸다', () => {
+    waitUntilAiSpeaks();
     session.beginGuess(turnId(), 1);
-    vi.advanceTimersByTime(18_000);
+    vi.advanceTimersByTime(11_000);
     expect(sent.at(-1)).toMatchObject({
       outcome: TurnOutcome.Timeout,
       score: 0,
@@ -126,8 +132,9 @@ describe('GameSession', () => {
     ['오답', say('안경')],
     ['실패', null],
   ])('15초 뒤에 온 응답이 %s여도 18초에 끝낸다', (_, result) => {
+    waitUntilAiSpeaks();
     session.beginGuess(turnId(), 1);
-    vi.advanceTimersByTime(15_500);
+    vi.advanceTimersByTime(8_500);
     session.finishGuess(turnId(), 1, result);
     vi.advanceTimersByTime(2_499);
     expect(types()).not.toContain(ServerMessageType.TurnEnded);
@@ -136,8 +143,9 @@ describe('GameSession', () => {
   });
 
   it('15초가 끝나면 마지막 그림으로 한 번만 더 추측한다', () => {
+    waitUntilAiSpeaks();
     session.beginGuess(turnId(), 1);
-    vi.advanceTimersByTime(15_500);
+    vi.advanceTimersByTime(8_500);
     session.finishGuess(turnId(), 1, say('안경'));
     expect(session.canBeginGuess(turnId())).toBe(true);
     session.beginGuess(turnId(), 2);
@@ -159,9 +167,11 @@ describe('GameSession', () => {
 
   it('이전 문제의 늦은 응답은 새 문제의 호출을 건드리지 않는다', () => {
     const first = turnId();
+    waitUntilAiSpeaks();
     session.beginGuess(first, 1);
-    vi.advanceTimersByTime(20_000);
+    vi.advanceTimersByTime(13_000);
     const second = turnId();
+    waitUntilAiSpeaks();
     session.beginGuess(second, 2);
     const before = sent.length;
 
@@ -179,15 +189,22 @@ describe('GameSession', () => {
     });
   });
 
-  it('그림을 보낸 뒤에는 AI 응답이 실패해도 건너뛸 수 없다', () => {
-    session.beginGuess(turnId(), 1);
-    session.skip(turnId());
-    session.finishGuess(turnId(), 1, null);
+  it('AI가 조용한 동안에도 그림을 보낸 뒤에는 건너뛸 수 없다', () => {
+    session.receiveDrawing(turnId());
     session.skip(turnId());
     expect(types()).not.toContain(ServerMessageType.TurnEnded);
   });
 
+  it('AI가 모르겠다고 하면 추측을 알리지 않는다', () => {
+    waitUntilAiSpeaks();
+    session.beginGuess(turnId(), 1);
+    session.finishGuess(turnId(), 1, null);
+    expect(types()).not.toContain(ServerMessageType.AiGuess);
+    expect(session.canBeginGuess(turnId())).toBe(true);
+  });
+
   it('글자가 있는 정답은 알리되 점수로 치지 않는다', () => {
+    waitUntilAiSpeaks();
     session.beginGuess(turnId(), 1);
     session.finishGuess(turnId(), 1, { ...say('자전거'), containsText: true });
     expect(sent.at(-1)).toMatchObject({
@@ -207,6 +224,7 @@ describe('GameSession', () => {
   it('보내는 메시지는 모두 공유 스키마에 맞는다', () => {
     session.skip(turnId());
     vi.advanceTimersByTime(2_000);
+    waitUntilAiSpeaks();
     session.beginGuess(turnId(), 1);
     session.finishGuess(turnId(), 1, say('안경'));
     vi.advanceTimersByTime(100_000);

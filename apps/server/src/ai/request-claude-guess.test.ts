@@ -53,3 +53,14 @@ it('Claude가 답을 거절하면 실패로 처리한다', async () => {
 
   await expect(requestGuess(request([]))).rejects.toThrow('refusal');
 });
+
+it('무엇인지 모르면 추측 없이 끝낸다', async () => {
+  const { requestGuess } = prepare({
+    stop_reason: 'end_turn',
+    content: [
+      { type: 'text', text: JSON.stringify({ ...answer, guess: null }) },
+    ],
+  });
+
+  await expect(requestGuess(request([]))).resolves.toBeNull();
+});

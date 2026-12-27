@@ -20,6 +20,7 @@ export type TurnStateName = (typeof TurnStateName)[keyof typeof TurnStateName];
 export type TurnState =
   | {
       name: typeof TurnStateName.Drawing;
+      silentEndsAt: number;
       drawingEndsAt: number;
       endsAt: number;
     }

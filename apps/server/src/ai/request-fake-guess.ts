@@ -6,6 +6,8 @@ import type { GuessRequest } from './request-guess';
 
 const FAKE_ANSWER_MS = 1_000;
 
+const UNKNOWN_CHANCE = 0.25;
+
 const MONOLOGUES = [
   '이 선은 뭔가 익숙한데...',
   '조금만 더 그려 주면 알 것 같아!',
@@ -16,8 +18,9 @@ const MONOLOGUES = [
 export async function requestFakeGuess({
   guesses,
   signal,
-}: GuessRequest): Promise<AiGuess> {
+}: GuessRequest): Promise<AiGuess | null> {
   await sleep(FAKE_ANSWER_MS, undefined, { signal });
+  if (Math.random() < UNKNOWN_CHANCE) return null;
 
   return {
     text: sample(WORDS.filter((word) => !guesses.includes(word))),

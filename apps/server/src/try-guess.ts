@@ -22,5 +22,5 @@ const guess = await createClaudeGuessRequest()({
   signal: AbortSignal.timeout(30_000),
 });
 
-console.log(guess);
+console.log(guess ?? 'AI가 무엇인지 몰라 말하지 않았습니다.');
 console.log(`응답 시간: ${Math.round(performance.now() - startedAt)}ms`);
