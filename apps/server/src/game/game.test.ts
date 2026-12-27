@@ -76,10 +76,10 @@ describe('추측', () => {
   });
 
   it.each([
-    ['15초 직후', END, 'correct'],
-    ['대기 2초가 끝나기 직전', GRACE_END - 1, 'correct'],
-    ['대기 2초가 끝난 순간', GRACE_END, null],
-  ])('%s에 온 정답의 판정은 %3$s', (_, now, expected) => {
+    ['15초 직후', 'correct', END],
+    ['대기 2초가 끝나기 직전', 'correct', GRACE_END - 1],
+    ['대기 2초가 끝난 순간', null, GRACE_END],
+  ])('%s에 온 정답의 판정은 %s', (_, expected, now) => {
     const { verdict } = applyGuess(newGame(), 'turn-1', say('자전거'), now);
     expect(verdict).toBe(expected);
   });
