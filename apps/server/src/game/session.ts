@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { TURNS_PER_GAME, type ServerMessage } from '@ai-catch-mind/shared';
+import {
+  ServerMessageType,
+  TURNS_PER_GAME,
+  type ServerMessage,
+} from '@ai-catch-mind/shared';
 import {
   advance,
   applyGuess,
@@ -9,6 +13,8 @@ import {
   nextDeadline,
   scoreOf,
   skipTurn,
+  GuessVerdict,
+  PhaseName,
   type Game,
   type Guess,
 } from './game';
@@ -35,7 +41,7 @@ export class GameSession {
       now,
     );
     this.send({
-      type: 'game.started',
+      type: ServerMessageType.GameStarted,
       gameId: randomUUID(),
       totalTurns: words.length,
     });
@@ -52,7 +58,7 @@ export class GameSession {
   beginGuess(turnId: string, seq: number): boolean {
     if (this.pending || !canDraw(this.game, turnId, Date.now())) return false;
     this.pending = { turnId, seq };
-    this.send({ type: 'ai.thinking', turnId, seq });
+    this.send({ type: ServerMessageType.AiThinking, turnId, seq });
     return true;
   }
 
@@ -72,12 +78,12 @@ export class GameSession {
     const { game, verdict } = applyGuess(this.game, turnId, result, now);
     if (verdict) {
       this.send({
-        type: 'ai.guess',
+        type: ServerMessageType.AiGuess,
         turnId,
         seq,
         guess: result.text,
         monologue: result.monologue,
-        correct: verdict === 'correct',
+        correct: verdict === GuessVerdict.Correct,
         containsText: result.containsText,
       });
     }
@@ -101,7 +107,7 @@ export class GameSession {
     const phaseChanged = next.phase !== this.game.phase;
     this.game = next;
     if (!phaseChanged) return;
-    if (next.phase.name !== 'drawing') this.pending = null;
+    if (next.phase.name !== PhaseName.Drawing) this.pending = null;
     this.announcePhase(now);
   }
 
@@ -119,25 +125,25 @@ export class GameSession {
     const { game } = this;
     const turn = currentTurn(game);
     switch (game.phase.name) {
-      case 'drawing':
+      case PhaseName.Drawing:
         return this.send({
-          type: 'turn.started',
+          type: ServerMessageType.TurnStarted,
           turnId: turn.id,
           turnNumber: game.turnIndex + 1,
           word: turn.word.text,
           endsAt: game.phase.endsAt,
           serverNow: now,
         });
-      case 'result':
+      case PhaseName.Result:
         return this.send({
-          type: 'turn.ended',
+          type: ServerMessageType.TurnEnded,
           turnId: turn.id,
           outcome: turn.outcome!,
           score: scoreOf(game),
         });
-      case 'ended':
+      case PhaseName.Ended:
         return this.send({
-          type: 'game.ended',
+          type: ServerMessageType.GameEnded,
           score: scoreOf(game),
           turns: game.turns.map(({ word, outcome, guesses }) => ({
             word: word.text,

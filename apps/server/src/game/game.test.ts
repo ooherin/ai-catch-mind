@@ -1,5 +1,8 @@
+import { TurnOutcome } from '@ai-catch-mind/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  GuessVerdict,
+  PhaseName,
   advance,
   applyGuess,
   canDraw,
@@ -32,10 +35,10 @@ describe('추측', () => {
       say('자전거'),
       T0 + 3_000,
     );
-    expect(verdict).toBe('correct');
+    expect(verdict).toBe(GuessVerdict.Correct);
     expect(scoreOf(game)).toBe(1);
-    expect(currentTurn(game).outcome).toBe('correct');
-    expect(game.phase).toEqual({ name: 'result', nextAt: T0 + 5_000 });
+    expect(currentTurn(game).outcome).toBe(TurnOutcome.Correct);
+    expect(game.phase).toEqual({ name: PhaseName.Result, nextAt: T0 + 5_000 });
   });
 
   it('틀리면 기록만 남기고 문제를 계속한다', () => {
@@ -45,9 +48,9 @@ describe('추측', () => {
       say('안경'),
       T0 + 3_000,
     );
-    expect(verdict).toBe('wrong');
+    expect(verdict).toBe(GuessVerdict.Wrong);
     expect(currentTurn(game).guesses).toEqual(['안경']);
-    expect(game.phase).toEqual({ name: 'drawing', endsAt: END });
+    expect(game.phase).toEqual({ name: PhaseName.Drawing, endsAt: END });
   });
 
   it('글자가 있으면 정답이어도 무효이고, 틀린 답으로 기록하지 않는다', () => {
@@ -57,7 +60,7 @@ describe('추측', () => {
       { text: '자전거', containsText: true },
       T0 + 3_000,
     );
-    expect(verdict).toBe('void');
+    expect(verdict).toBe(GuessVerdict.Void);
     expect(scoreOf(game)).toBe(0);
     expect(currentTurn(game).guesses).toEqual([]);
   });
@@ -76,8 +79,8 @@ describe('추측', () => {
   });
 
   it.each([
-    ['15초 직후', 'correct', END],
-    ['대기 2초가 끝나기 직전', 'correct', GRACE_END - 1],
+    ['15초 직후', GuessVerdict.Correct, END],
+    ['대기 2초가 끝나기 직전', GuessVerdict.Correct, GRACE_END - 1],
     ['대기 2초가 끝난 순간', null, GRACE_END],
   ])('%s에 온 정답의 판정은 %s', (_, expected, now) => {
     const { verdict } = applyGuess(newGame(), 'turn-1', say('자전거'), now);
@@ -95,7 +98,7 @@ describe('시간', () => {
     const game = newGame();
     expect(advance(game, END - 1, false)).toBe(game);
     const ended = advance(game, END, false);
-    expect(currentTurn(ended).outcome).toBe('timeout');
+    expect(currentTurn(ended).outcome).toBe(TurnOutcome.Timeout);
     expect(scoreOf(ended)).toBe(0);
   });
 
@@ -103,13 +106,15 @@ describe('시간', () => {
     const game = newGame();
     expect(nextDeadline(game, END, true)).toBe(GRACE_END);
     expect(advance(game, GRACE_END - 1, true)).toBe(game);
-    expect(currentTurn(advance(game, GRACE_END, true)).outcome).toBe('timeout');
+    expect(currentTurn(advance(game, GRACE_END, true)).outcome).toBe(
+      TurnOutcome.Timeout,
+    );
   });
 
   it('기다리던 응답이 오답으로 끝나면 더 기다리지 않는다', () => {
     const { game } = applyGuess(newGame(), 'turn-1', say('안경'), END + 500);
     expect(currentTurn(advance(game, END + 500, false)).outcome).toBe(
-      'timeout',
+      TurnOutcome.Timeout,
     );
   });
 
@@ -118,16 +123,19 @@ describe('시간', () => {
     expect(advance(result, T0 + 2_999, false)).toBe(result);
     const next = advance(result, T0 + 3_000, false);
     expect(currentTurn(next).id).toBe('turn-2');
-    expect(next.phase).toEqual({ name: 'drawing', endsAt: T0 + 18_000 });
+    expect(next.phase).toEqual({
+      name: PhaseName.Drawing,
+      endsAt: T0 + 18_000,
+    });
   });
 
   it('마지막 문제의 결과까지 보여준 뒤 게임이 끝난다', () => {
     let game = advance(newGame(), END, false);
     game = advance(game, END + 2_000, false);
     game = skipTurn(game, 'turn-2', END + 3_000);
-    expect(game.phase.name).toBe('result');
+    expect(game.phase.name).toBe(PhaseName.Result);
     game = advance(game, END + 5_000, false);
-    expect(game.phase.name).toBe('ended');
+    expect(game.phase.name).toBe(PhaseName.Ended);
     expect(nextDeadline(game, END + 5_000, false)).toBeNull();
     expect(advance(game, END + 99_000, false)).toBe(game);
   });
@@ -136,7 +144,7 @@ describe('시간', () => {
 describe('건너뛰기', () => {
   it('점수 없이 문제를 끝낸다', () => {
     const game = skipTurn(newGame(), 'turn-1', T0 + 1_000);
-    expect(currentTurn(game).outcome).toBe('skipped');
+    expect(currentTurn(game).outcome).toBe(TurnOutcome.Skipped);
     expect(scoreOf(game)).toBe(0);
   });
 
