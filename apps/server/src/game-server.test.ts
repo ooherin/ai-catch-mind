@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import {
-  AI_SILENT_MS,
+  FIRST_GUESS_DELAY_MS,
   ClientMessageType,
   ServerMessageType,
   WEB_SOCKET_PATH,
@@ -17,7 +17,8 @@ import { attachGameServer } from './game-server';
 
 const cleanups: (() => unknown)[] = [];
 
-const skipSilentTime = () => vi.setSystemTime(Date.now() + AI_SILENT_MS);
+const skipToFirstGuess = () =>
+  vi.setSystemTime(Date.now() + FIRST_GUESS_DELAY_MS);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -72,7 +73,7 @@ it('그림을 보내면 AI의 추측이 돌아온다', async () => {
   const { send, waitFor } = await connect(answerWrong);
   send({ type: ClientMessageType.GameStart });
   const started = await waitFor(ServerMessageType.TurnStarted);
-  skipSilentTime();
+  skipToFirstGuess();
   send({
     type: ClientMessageType.DrawingSnapshot,
     turnId: started.turnId,
@@ -111,7 +112,7 @@ it('연결이 끊기면 진행 중인 AI 호출을 취소한다', async () => {
   });
   send({ type: ClientMessageType.GameStart });
   const started = await waitFor(ServerMessageType.TurnStarted);
-  skipSilentTime();
+  skipToFirstGuess();
   send({
     type: ClientMessageType.DrawingSnapshot,
     turnId: started.turnId,

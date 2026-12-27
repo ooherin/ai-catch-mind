@@ -1,6 +1,6 @@
 import {
   AI_ANSWER_EXTRA_MS,
-  AI_SILENT_MS,
+  FIRST_GUESS_DELAY_MS,
   DRAWING_DURATION_MS,
   TURN_RESULT_MS,
   TurnOutcome,
@@ -42,19 +42,18 @@ export function canBeginGuess(
   turnId: string,
   now: number,
 ): boolean {
-  const canUseLastGuess =
-    canAnswer(game, turnId, now) && !currentTurn(game).hasLastGuess;
+  if (!canAnswer(game, turnId, now) || msUntilFirstGuess(game, now) > 0)
+    return false;
 
-  return (
-    silentMsLeft(game, now) === 0 &&
-    (canDraw(game, turnId, now) || canUseLastGuess)
-  );
+  const { hasFirstGuess, hasLastGuess } = currentTurn(game);
+
+  return canDraw(game, turnId, now) ? !hasFirstGuess : !hasLastGuess;
 }
 
-export function silentMsLeft(game: Game, now: number): number {
+export function msUntilFirstGuess(game: Game, now: number): number {
   if (game.turnState.name !== TurnStateName.Drawing) return 0;
 
-  return Math.max(0, game.turnState.silentEndsAt - now);
+  return Math.max(0, game.turnState.firstGuessAt - now);
 }
 
 export function createGame(
@@ -67,6 +66,7 @@ export function createGame(
     turns: turns.map((turn) => ({
       ...turn,
       hasDrawing: false,
+      hasFirstGuess: false,
       hasLastGuess: false,
       guesses: [],
       outcome: null,
@@ -83,9 +83,12 @@ export function markDrawingReceived(game: Game, turnId: string): Game {
 }
 
 export function markGuessBegun(game: Game, now: number): Game {
-  const isLastGuess = !canDraw(game, currentTurn(game).id, now);
-
-  return updateTurn(game, { hasLastGuess: isLastGuess });
+  return updateTurn(
+    game,
+    canDraw(game, currentTurn(game).id, now)
+      ? { hasFirstGuess: true }
+      : { hasLastGuess: true },
+  );
 }
 
 export function skipTurn(game: Game, turnId: string, now: number): Game {
@@ -149,7 +152,7 @@ function createDrawingState(now: number): TurnState {
 
   return {
     name: TurnStateName.Drawing,
-    silentEndsAt: now + AI_SILENT_MS,
+    firstGuessAt: now + FIRST_GUESS_DELAY_MS,
     drawingEndsAt,
     endsAt: drawingEndsAt + AI_ANSWER_EXTRA_MS,
   };

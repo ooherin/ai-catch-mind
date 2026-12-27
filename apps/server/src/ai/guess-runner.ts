@@ -11,7 +11,7 @@ export interface Snapshot {
 export class GuessRunner {
   private latestSnapshot: Snapshot | null = null;
   private controller: AbortController | null = null;
-  private silentTimer: NodeJS.Timeout | undefined;
+  private firstGuessTimer: NodeJS.Timeout | undefined;
 
   constructor(
     private session: GameSession,
@@ -25,7 +25,7 @@ export class GuessRunner {
   }
 
   cancel(): void {
-    clearTimeout(this.silentTimer);
+    clearTimeout(this.firstGuessTimer);
     this.latestSnapshot = null;
     this.controller?.abort();
   }
@@ -34,8 +34,8 @@ export class GuessRunner {
     const snapshot = this.latestSnapshot;
     if (!snapshot) return;
 
-    const silentMsLeft = this.session.silentMsLeft();
-    if (silentMsLeft > 0) return this.runLatestAfter(silentMsLeft);
+    const msUntilFirstGuess = this.session.msUntilFirstGuess();
+    if (msUntilFirstGuess > 0) return this.runLatestAfter(msUntilFirstGuess);
     if (!this.session.canBeginGuess(snapshot.turnId)) return;
 
     this.latestSnapshot = null;
@@ -43,8 +43,8 @@ export class GuessRunner {
   }
 
   private runLatestAfter(delayMs: number): void {
-    clearTimeout(this.silentTimer);
-    this.silentTimer = setTimeout(() => this.runLatest(), delayMs);
+    clearTimeout(this.firstGuessTimer);
+    this.firstGuessTimer = setTimeout(() => this.runLatest(), delayMs);
   }
 
   private async run({ turnId, seq, image }: Snapshot): Promise<void> {

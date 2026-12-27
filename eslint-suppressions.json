@@ -6,7 +6,7 @@
   },
   "packages/shared/src/constants.ts": {
     "local/no-comments": {
-      "count": 7
+      "count": 6
     }
   },
   "packages/shared/src/messages/schema.ts": {

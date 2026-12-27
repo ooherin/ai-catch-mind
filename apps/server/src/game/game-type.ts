@@ -4,6 +4,7 @@ export interface Turn {
   id: string;
   word: string;
   hasDrawing: boolean;
+  hasFirstGuess: boolean;
   hasLastGuess: boolean;
   guesses: string[];
   outcome: TurnOutcome | null;
@@ -20,7 +21,7 @@ export type TurnStateName = (typeof TurnStateName)[keyof typeof TurnStateName];
 export type TurnState =
   | {
       name: typeof TurnStateName.Drawing;
-      silentEndsAt: number;
+      firstGuessAt: number;
       drawingEndsAt: number;
       endsAt: number;
     }

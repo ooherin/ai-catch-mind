@@ -1,6 +1,7 @@
 import {
-  AI_SILENT_MS,
+  FIRST_GUESS_DELAY_MS,
   AI_TIMEOUT_MS,
+  DRAWING_DURATION_MS,
   ServerMessageType,
   type ServerMessage,
 } from '@ai-catch-mind/shared';
@@ -50,7 +51,11 @@ const requestAt = (index: number) => {
   return request;
 };
 
-const waitUntilAiSpeaks = () => vi.advanceTimersByTimeAsync(AI_SILENT_MS);
+const waitUntilFirstGuess = () =>
+  vi.advanceTimersByTimeAsync(FIRST_GUESS_DELAY_MS);
+
+const waitUntilDrawingEnds = () =>
+  vi.advanceTimersByTimeAsync(DRAWING_DURATION_MS - FIRST_GUESS_DELAY_MS);
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -66,9 +71,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('처음 7초 동안 온 그림은 최신 1장만 7초가 되면 보낸다', async () => {
+it('8초 전에 온 그림은 최신 1장만 8초가 되면 보낸다', async () => {
   draw(1);
-  await vi.advanceTimersByTimeAsync(AI_SILENT_MS - 1);
+  await vi.advanceTimersByTimeAsync(FIRST_GUESS_DELAY_MS - 1);
   draw(2);
   expect(requests).toHaveLength(0);
 
@@ -76,40 +81,56 @@ it('처음 7초 동안 온 그림은 최신 1장만 7초가 되면 보낸다', a
   expect(requests.map(({ image }) => image)).toEqual(['그림 2']);
 });
 
-it('응답을 기다리는 동안 온 그림은 최신 1장만 이어서 보낸다', async () => {
-  await waitUntilAiSpeaks();
+it('그림이 더 와도 8초와 15초에 한 번씩만 보낸다', async () => {
+  await waitUntilFirstGuess();
   draw(1);
-  draw(2);
-  draw(3);
-  expect(requests).toHaveLength(1);
-
   await requestAt(0).answer('안경');
+  draw(2);
+  await waitUntilDrawingEnds();
+  draw(3);
+  await requestAt(1).answer('안경');
+  draw(4);
 
   expect(requests.map(({ image }) => image)).toEqual(['그림 1', '그림 3']);
 });
 
+it('첫 응답이 늦으면 마지막 그림은 응답이 온 뒤에 보낸다', async () => {
+  await vi.advanceTimersByTimeAsync(DRAWING_DURATION_MS - 1_000);
+  draw(1);
+  await vi.advanceTimersByTimeAsync(1_000);
+  draw(2);
+  expect(requests).toHaveLength(1);
+
+  await requestAt(0).answer('안경');
+
+  expect(requestAt(1).image).toBe('그림 2');
+});
+
 it('이미 틀린 추측을 다음 요청에 함께 보낸다', async () => {
-  await waitUntilAiSpeaks();
+  await waitUntilFirstGuess();
   draw(1);
   await requestAt(0).answer('안경');
+  await waitUntilDrawingEnds();
   draw(2);
 
   expect(requestAt(1).guesses).toEqual(['안경']);
 });
 
-it('4초 넘게 응답이 없으면 취소하고 최신 그림으로 다시 시도한다', async () => {
-  await waitUntilAiSpeaks();
+it('4초 넘게 응답이 없으면 취소하고 마지막 추측은 그대로 한다', async () => {
+  await waitUntilFirstGuess();
   draw(1);
-  draw(2);
   await vi.advanceTimersByTimeAsync(AI_TIMEOUT_MS);
-
   expect(requestAt(0).signal.aborted).toBe(true);
-  expect(requestAt(1).image).toBe('그림 2');
   expect(console.error).toHaveBeenCalledOnce();
+
+  await vi.advanceTimersByTimeAsync(3_000);
+  draw(2);
+
+  expect(requestAt(1).image).toBe('그림 2');
 });
 
 it('정답이면 기다리던 그림을 버린다', async () => {
-  await waitUntilAiSpeaks();
+  await waitUntilFirstGuess();
   draw(1);
   draw(2);
   await requestAt(0).answer('자전거');
@@ -125,7 +146,7 @@ it('문제가 끝나면 진행 중인 호출을 취소하고 다음 문제를 �
   await vi.advanceTimersByTimeAsync(3_100);
   expect(requestAt(0).signal.aborted).toBe(true);
   await vi.advanceTimersByTimeAsync(2_000);
-  await waitUntilAiSpeaks();
+  await waitUntilFirstGuess();
   draw(2);
 
   expect(requestAt(1).image).toBe('그림 2');
@@ -133,7 +154,7 @@ it('문제가 끝나면 진행 중인 호출을 취소하고 다음 문제를 �
 });
 
 it('게임을 멈추면 진행 중인 호출을 취소한다', async () => {
-  await waitUntilAiSpeaks();
+  await waitUntilFirstGuess();
   draw(1);
   game.stop();
 

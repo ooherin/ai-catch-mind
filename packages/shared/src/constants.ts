@@ -10,16 +10,13 @@ export const AI_ANSWER_EXTRA_MS = 3_000;
 /** 문제 사이에 결과를 보여주는 시간 */
 export const TURN_RESULT_MS = 2_000;
 
-/** 스냅샷을 보내는 최소 간격 */
-export const SNAPSHOT_INTERVAL_MS = 2_000;
-
 /** 스냅샷 한 변의 픽셀 수 */
 export const SNAPSHOT_SIZE_PX = 512;
 
 /** 스냅샷 base64 문자열의 최대 길이. 약 384KB 크기의 PNG에 해당한다. */
 export const SNAPSHOT_MAX_BASE64_LENGTH = 512 * 1024;
 
-export const AI_SILENT_MS = 7_000;
+export const FIRST_GUESS_DELAY_MS = 8_000;
 
 export const AI_TIMEOUT_MS = 4_000;
 

@@ -4,6 +4,7 @@ import {
   moveToNextTurnStateIfDue,
   judgeGuess,
   markDrawingReceived,
+  markGuessBegun,
   canBeginGuess,
   canDraw,
   createGame,
@@ -55,7 +56,7 @@ describe('추측', () => {
     expect(currentTurn(game).guesses).toEqual(['안경']);
     expect(game.turnState).toEqual({
       name: TurnStateName.Drawing,
-      silentEndsAt: T0 + 7_000,
+      firstGuessAt: T0 + 8_000,
       drawingEndsAt: DRAWING_END,
       endsAt: END,
     });
@@ -121,9 +122,17 @@ describe('시간', () => {
     expect(canDraw(newGame(), 'turn-1', DRAWING_END)).toBe(false);
   });
 
-  it('처음 7초 동안은 추측을 시작하지 않는다', () => {
-    expect(canBeginGuess(newGame(), 'turn-1', T0 + 6_999)).toBe(false);
-    expect(canBeginGuess(newGame(), 'turn-1', T0 + 7_000)).toBe(true);
+  it('8초부터 추측을 시작할 수 있다', () => {
+    expect(canBeginGuess(newGame(), 'turn-1', T0 + 7_999)).toBe(false);
+    expect(canBeginGuess(newGame(), 'turn-1', T0 + 8_000)).toBe(true);
+  });
+
+  it('15초 전과 후에 한 번씩만 추측을 시작할 수 있다', () => {
+    const first = markGuessBegun(newGame(), T0 + 8_000);
+    expect(canBeginGuess(first, 'turn-1', DRAWING_END - 1)).toBe(false);
+    expect(canBeginGuess(first, 'turn-1', DRAWING_END)).toBe(true);
+    const last = markGuessBegun(first, DRAWING_END);
+    expect(canBeginGuess(last, 'turn-1', DRAWING_END + 1)).toBe(false);
   });
 
   it('18초가 되기 직전까지 마지막 추측을 시작할 수 있다', () => {
@@ -156,7 +165,7 @@ describe('시간', () => {
     expect(currentTurn(next).id).toBe('turn-2');
     expect(next.turnState).toEqual({
       name: TurnStateName.Drawing,
-      silentEndsAt: T0 + 10_000,
+      firstGuessAt: T0 + 11_000,
       drawingEndsAt: T0 + 18_000,
       endsAt: T0 + 21_000,
     });

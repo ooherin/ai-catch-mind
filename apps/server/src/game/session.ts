@@ -10,7 +10,7 @@ import {
   judgeGuess,
   markDrawingReceived,
   markGuessBegun,
-  silentMsLeft,
+  msUntilFirstGuess,
   canBeginGuess,
   createGame,
   currentTurn,
@@ -62,8 +62,8 @@ export class GameSession {
     this.game = markDrawingReceived(this.game, turnId);
   }
 
-  silentMsLeft(): number {
-    return silentMsLeft(this.game, Date.now());
+  msUntilFirstGuess(): number {
+    return msUntilFirstGuess(this.game, Date.now());
   }
 
   canBeginGuess(turnId: string): boolean {
