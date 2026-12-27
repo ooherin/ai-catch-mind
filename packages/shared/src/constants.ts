@@ -18,3 +18,7 @@ export const SNAPSHOT_SIZE_PX = 512;
 
 /** 스냅샷 base64 문자열의 최대 길이. 약 384KB 크기의 PNG에 해당한다. */
 export const SNAPSHOT_MAX_BASE64_LENGTH = 512 * 1024;
+
+export const AI_TIMEOUT_MS = 4_000;
+
+export const WEB_SOCKET_PATH = '/ws';

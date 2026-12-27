@@ -37,6 +37,10 @@ export interface Guess {
   containsText: boolean;
 }
 
+export interface AiGuess extends Guess {
+  monologue: string;
+}
+
 export const GuessDecisionType = {
   Correct: 'correct',
   Wrong: 'wrong',

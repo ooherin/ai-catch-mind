@@ -19,8 +19,8 @@ import {
   GuessDecisionType,
   IgnoredReason,
   TurnStateName,
+  type AiGuess,
   type Game,
-  type Guess,
 } from './game-type';
 import { pickWords } from './pick-words';
 
@@ -47,6 +47,10 @@ export class GameSession {
     this.schedule(now);
   }
 
+  get guesses(): string[] {
+    return currentTurn(this.game).guesses;
+  }
+
   skip(turnId: string): void {
     const now = Date.now();
     this.update(skipTurn(this.game, turnId, now), now);
@@ -64,13 +68,14 @@ export class GameSession {
     this.send({ type: ServerMessageType.AiThinking, turnId, seq });
   }
 
-  finishGuess(
-    turnId: string,
-    seq: number,
-    result: (Guess & { monologue: string }) | null,
-  ): void {
-    if (this.pendingGuess?.turnId !== turnId || this.pendingGuess.seq !== seq)
-      return;
+  isWaitingFor(turnId: string, seq: number): boolean {
+    return (
+      this.pendingGuess?.turnId === turnId && this.pendingGuess.seq === seq
+    );
+  }
+
+  finishGuess(turnId: string, seq: number, result: AiGuess | null): void {
+    if (!this.isWaitingFor(turnId, seq)) return;
 
     this.pendingGuess = null;
 
