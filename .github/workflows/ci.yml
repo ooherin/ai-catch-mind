@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, staging]
 
 permissions:
   contents: read
@@ -25,3 +25,18 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: mkdir -p apps/web/public && echo "$GITHUB_SHA" > apps/web/public/version.txt
+      - run: docker compose up --build --wait
+      - run: node scripts/verify-deploy.js http://localhost:3000 "$GITHUB_SHA"
+      - if: failure()
+        run: docker compose logs

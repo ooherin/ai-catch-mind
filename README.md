@@ -16,4 +16,12 @@ pnpm dev
 - 웹: http://localhost:5173
 - 서버 상태 확인: http://localhost:3000/health
 
+Docker로 웹과 서버를 한 이미지로 실행할 수도 있습니다. 배포할 때 쓰는 이미지와 같습니다.
+
+```bash
+docker compose up --build
+```
+
+- 게임: http://localhost:3000
+
 `pnpm check`로 포맷, 린트, 타입, 테스트, 빌드를 한 번에 확인합니다.
