@@ -1,0 +1,67 @@
+name: Deploy
+
+on:
+  push:
+    branches: [staging, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+
+jobs:
+  deploy:
+    name: ${{ github.ref_name == 'main' && 'deploy-production' || 'deploy-staging' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+      url: ${{ vars.APP_URL }}
+    outputs:
+      url: ${{ vars.APP_URL }}
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm install --global @railway/cli@5.91.2
+      - name: 지금 배포된 버전 기록
+        id: previous
+        run: |
+          version=$(curl --fail --silent --max-time 60 "$APP_URL/version.txt" || true)
+          if [[ "$version" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 새 버전 배포
+        run: scripts/deploy.sh "$GITHUB_SHA"
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      - name: 이전 버전으로 되돌리기
+        if: failure() && github.ref_name == 'main' && steps.previous.outputs.version
+        run: scripts/deploy.sh "$PREVIOUS_VERSION"
+        env:
+          PREVIOUS_VERSION: ${{ steps.previous.outputs.version }}
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+
+  release-pr:
+    if: github.ref_name == 'staging'
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: scripts/open-release-pr.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGING_URL: ${{ needs.deploy.outputs.url }}
