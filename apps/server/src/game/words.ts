@@ -1,6 +1,5 @@
 export interface Word {
   text: string;
-  /** 정답으로 함께 인정할 말 */
   synonyms: readonly string[];
 }
 
@@ -10,7 +9,6 @@ const word = (text: string, ...synonyms: string[]): Word => ({
 });
 
 export const WORDS: readonly Word[] = [
-  // 동물
   word('고양이', '냥이'),
   word('강아지', '개', '멍멍이'),
   word('토끼'),
@@ -37,7 +35,6 @@ export const WORDS: readonly Word[] = [
   word('사자'),
   word('공룡'),
 
-  // 음식
   word('사과'),
   word('바나나'),
   word('포도'),
@@ -60,7 +57,6 @@ export const WORDS: readonly Word[] = [
   word('도넛', '도너츠'),
   word('사탕', '막대사탕'),
 
-  // 자연
   word('해', '태양', '햇님', '해님'),
   word('달', '초승달'),
   word('별'),
@@ -76,7 +72,6 @@ export const WORDS: readonly Word[] = [
   word('불', '불꽃'),
   word('섬', '무인도'),
 
-  // 탈것과 장소
   word('자전거', '두발자전거'),
   word('자동차', '차', '승용차'),
   word('버스'),
@@ -90,7 +85,6 @@ export const WORDS: readonly Word[] = [
   word('다리', '교량'),
   word('신호등'),
 
-  // 물건
   word('우산'),
   word('안경'),
   word('모자'),

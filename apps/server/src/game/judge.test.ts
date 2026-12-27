@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isCorrectGuess } from './judge';
 
 const bicycle = { text: '자전거', synonyms: ['두발자전거'] };
+
 const tv = { text: '텔레비전', synonyms: ['TV'] };
 
 describe('isCorrectGuess', () => {

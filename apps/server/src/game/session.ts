@@ -21,14 +21,9 @@ import {
 import { pickWords } from './pick-words';
 import type { Word } from './words';
 
-/**
- * 한 판의 진행을 맡는다. 게임 규칙(game.ts)에 현재 시각과 타이머를 연결하고,
- * 상태가 바뀔 때마다 브라우저에 보낼 메시지를 만든다.
- */
 export class GameSession {
   private game: Game;
   private timer: NodeJS.Timeout | undefined;
-  /** 응답을 기다리는 AI 호출. 한 판에 동시에 하나만 있다. */
   private pending: { turnId: string; seq: number } | null = null;
 
   constructor(
@@ -54,7 +49,6 @@ export class GameSession {
     this.update(skipTurn(this.game, turnId, now), now);
   }
 
-  /** AI 호출을 시작해도 되면 true. 시간이 끝났거나 다른 호출이 진행 중이면 false. */
   beginGuess(turnId: string, seq: number): boolean {
     if (this.pending || !canDraw(this.game, turnId, Date.now())) return false;
     this.pending = { turnId, seq };
@@ -62,13 +56,11 @@ export class GameSession {
     return true;
   }
 
-  /** AI 호출이 끝났음을 알린다. 실패했으면 result는 null이다. */
   finishGuess(
     turnId: string,
     seq: number,
     result: (Guess & { monologue: string }) | null,
   ): void {
-    // 문제가 바뀐 뒤 도착한 응답이 새 문제의 호출을 끝낸 것으로 처리하지 않게 한다.
     if (this.pending?.turnId !== turnId || this.pending.seq !== seq) return;
     this.pending = null;
 
@@ -90,13 +82,11 @@ export class GameSession {
     this.update(game, now);
   }
 
-  /** 연결이 끊겼을 때 타이머를 정리한다. */
   stop(): void {
     clearTimeout(this.timer);
     this.pending = null;
   }
 
-  /** 새 상태를 적용하고, 이미 지난 시각이 있으면 이어서 진행한다. */
   private update(next: Game, now: number): void {
     this.apply(next, now);
     this.apply(advance(this.game, now, this.pending !== null), now);

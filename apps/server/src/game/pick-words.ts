@@ -1,6 +1,5 @@
 import { WORDS, type Word } from './words';
 
-/** 서로 다른 제시어를 count개 고른다. random은 Math.random처럼 0 이상 1 미만이다. */
 export function pickWords(
   count: number,
   random: () => number = Math.random,

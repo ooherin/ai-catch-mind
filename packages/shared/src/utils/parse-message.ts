@@ -4,7 +4,7 @@ import {
   serverMessageSchema,
   type ClientMessage,
   type ServerMessage,
-} from './messages';
+} from '../messages/schema';
 
 /**
  * WebSocket으로 받은 문자열을 검사한다.
