@@ -7,6 +7,9 @@
 - `apps/web`: React 화면과 Canvas
 - `apps/server`: Express 서버, 게임 진행, Claude 호출
 - `packages/shared`: 게임 상수와 WebSocket 메시지의 Zod 스키마
+- `.claude/rules`: 코드 컨벤션. 규칙 하나가 파일 하나다
+- `packages/eslint-plugin`: 컨벤션을 검사하는 ESLint 규칙
+- `.claude/hooks`: Claude Code가 규칙을 어기면 막는 훅
 
 ## 명령
 
@@ -33,6 +36,7 @@
 
 ## 작업 규칙
 
+- 코드를 쓰기 전에 `.claude/rules/README.md`와 거기 연결된 규칙을 모두 읽고 따른다. 새 컨벤션도 그 폴더에 추가한다.
 - `main`에 직접 푸시하지 않는다. 모든 변경은 풀 리퀘스트로 리뷰와 승인을 받은 뒤 합친다.
 - 시간, 정답, 점수는 서버가 정한다. 브라우저의 값을 믿지 않는다.
 - WebSocket 메시지는 `packages/shared`의 스키마로만 정의하고, 받는 쪽에서 검사한다.

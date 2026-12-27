@@ -1,0 +1,22 @@
+{
+  "apps/server/src/app.ts": {
+    "local/no-comments": {
+      "count": 1
+    }
+  },
+  "packages/shared/src/constants.ts": {
+    "local/no-comments": {
+      "count": 7
+    }
+  },
+  "packages/shared/src/messages/schema.ts": {
+    "local/no-comments": {
+      "count": 3
+    }
+  },
+  "packages/shared/src/utils/parse-message.ts": {
+    "local/no-comments": {
+      "count": 1
+    }
+  }
+}
