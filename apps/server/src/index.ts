@@ -6,6 +6,7 @@ const webRoot = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
 const server = createApp({ webRoot }).listen(port, (error) => {
   if (error) throw error;
+
   console.log(`서버 실행 중: http://localhost:${port}`);
 });
 

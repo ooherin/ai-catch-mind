@@ -45,7 +45,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     turnId: id,
     turnNumber: z.int().min(1).max(TURNS_PER_GAME),
     word: z.string().min(1),
-    endsAt: timestamp,
+    drawingEndsAt: timestamp,
     serverNow: timestamp,
   }),
   z.object({ type: z.literal(ServerMessageType.AiThinking), turnId: id, seq }),

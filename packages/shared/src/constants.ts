@@ -2,10 +2,10 @@
 export const TURNS_PER_GAME = 5;
 
 /** 문제마다 그릴 수 있는 시간 */
-export const TURN_DURATION_MS = 15_000;
+export const DRAWING_DURATION_MS = 15_000;
 
-/** 15초가 끝난 뒤, 이미 보낸 그림의 응답을 기다리는 최대 시간 */
-export const JUDGE_GRACE_MS = 2_000;
+/** 그리기가 끝난 뒤 AI가 더 답할 수 있는 시간 */
+export const AI_ANSWER_EXTRA_MS = 3_000;
 
 /** 문제 사이에 결과를 보여주는 시간 */
 export const TURN_RESULT_MS = 2_000;
