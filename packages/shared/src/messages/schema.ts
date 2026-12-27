@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { SNAPSHOT_MAX_BASE64_LENGTH, TURNS_PER_GAME } from './constants';
+import { SNAPSHOT_MAX_BASE64_LENGTH, TURNS_PER_GAME } from '../constants';
 import {
   ClientMessageType,
   ErrorCode,
   ServerMessageType,
   TurnOutcome,
-} from './message-types';
+} from './type';
 
 const id = z.string().min(1).max(64);
 const seq = z.int().positive();
@@ -83,4 +83,5 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
+
 export type ServerMessage = z.infer<typeof serverMessageSchema>;

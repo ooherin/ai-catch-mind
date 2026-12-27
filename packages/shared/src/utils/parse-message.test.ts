@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { SNAPSHOT_MAX_BASE64_LENGTH } from './constants';
+import { SNAPSHOT_MAX_BASE64_LENGTH } from '../constants';
 import {
   ClientMessageType,
   ErrorCode,
   ServerMessageType,
   TurnOutcome,
-} from './message-types';
-import type { ServerMessage } from './messages';
+} from '../messages/type';
+import type { ServerMessage } from '../messages/schema';
 import { parseClientMessage, parseServerMessage } from './parse-message';
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUg==';
+
 const snapshot = {
   type: ClientMessageType.DrawingSnapshot,
   turnId: 'turn-1',
