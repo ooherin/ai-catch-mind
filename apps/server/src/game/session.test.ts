@@ -7,10 +7,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameSession } from './session';
 
-const words = ['자전거', '고양이', '우산', '피자', '기린'].map((text) => ({
-  text,
-  synonyms: [],
-}));
+const words = ['자전거', '고양이', '우산', '피자', '기린'];
 const say = (text: string) => ({
   text,
   monologue: '음, 뭘까?',
@@ -60,8 +57,8 @@ describe('GameSession', () => {
     expect(sent.at(-1)).toEqual({
       type: ServerMessageType.GameEnded,
       score: 0,
-      turns: words.map(({ text }) => ({
-        word: text,
+      turns: words.map((word) => ({
+        word,
         outcome: TurnOutcome.Timeout,
         guesses: [],
       })),

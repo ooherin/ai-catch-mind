@@ -7,12 +7,7 @@ describe('WORDS', () => {
     expect(WORDS).toHaveLength(100);
   });
 
-  it('한 말이 두 제시어의 정답이 되지 않는다', () => {
-    const answers = WORDS.flatMap(({ text, synonyms }) => [text, ...synonyms]);
-    const normalized = answers.map(normalize);
-    const duplicates = normalized.filter(
-      (answer, index) => normalized.indexOf(answer) !== index,
-    );
-    expect(duplicates).toEqual([]);
+  it('같은 제시어가 두 번 들어 있지 않다', () => {
+    expect(new Set(WORDS.map(normalize)).size).toBe(WORDS.length);
   });
 });

@@ -5,11 +5,10 @@ import {
   TurnOutcome,
 } from '@ai-catch-mind/shared';
 import { isCorrectGuess } from './judge';
-import type { Word } from './words';
 
 export interface Turn {
   readonly id: string;
-  readonly word: Word;
+  readonly word: string;
   readonly guesses: readonly string[];
   readonly outcome: TurnOutcome | null;
 }
@@ -39,7 +38,7 @@ export interface Guess {
 }
 
 export function createGame(
-  turns: readonly { id: string; word: Word }[],
+  turns: readonly { id: string; word: string }[],
   now: number,
 ): Game {
   if (turns.length === 0) throw new Error('문제가 하나 이상 필요합니다.');

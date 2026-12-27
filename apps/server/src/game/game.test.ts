@@ -19,9 +19,9 @@ const GRACE_END = END + 2_000;
 
 const newGame = () =>
   createGame(
-    ['자전거', '고양이'].map((text, index) => ({
+    ['자전거', '고양이'].map((word, index) => ({
       id: `turn-${index + 1}`,
-      word: { text, synonyms: [] },
+      word,
     })),
     T0,
   );

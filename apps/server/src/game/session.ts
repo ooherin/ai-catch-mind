@@ -19,7 +19,6 @@ import {
   type Guess,
 } from './game';
 import { pickWords } from './pick-words';
-import type { Word } from './words';
 
 export class GameSession {
   private game: Game;
@@ -28,7 +27,7 @@ export class GameSession {
 
   constructor(
     private readonly send: (message: ServerMessage) => void,
-    words: readonly Word[] = pickWords(TURNS_PER_GAME),
+    words: readonly string[] = pickWords(TURNS_PER_GAME),
   ) {
     const now = Date.now();
     this.game = createGame(
@@ -120,7 +119,7 @@ export class GameSession {
           type: ServerMessageType.TurnStarted,
           turnId: turn.id,
           turnNumber: game.turnIndex + 1,
-          word: turn.word.text,
+          word: turn.word,
           endsAt: game.phase.endsAt,
           serverNow: now,
         });
@@ -136,7 +135,7 @@ export class GameSession {
           type: ServerMessageType.GameEnded,
           score: scoreOf(game),
           turns: game.turns.map(({ word, outcome, guesses }) => ({
-            word: word.text,
+            word,
             outcome: outcome!,
             guesses: [...guesses],
           })),
