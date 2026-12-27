@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   moveToNextTurnStateIfDue,
   judgeGuess,
-  markDrawingReceived,
+  markGuessBegun,
+  canBeginGuess,
   canDraw,
   createGame,
   currentTurn,
@@ -119,6 +120,11 @@ describe('시간', () => {
     expect(canDraw(newGame(), 'turn-1', DRAWING_END)).toBe(false);
   });
 
+  it('18초가 되기 직전까지 마지막 추측을 시작할 수 있다', () => {
+    expect(canBeginGuess(newGame(), 'turn-1', END - 1)).toBe(true);
+    expect(canBeginGuess(newGame(), 'turn-1', END)).toBe(false);
+  });
+
   it('18초가 되면 점수 없이 문제가 끝난다', () => {
     const game = newGame();
     expect(moveToNextTurnStateIfDue(game, END - 1)).toBe(game);
@@ -176,12 +182,12 @@ describe('건너뛰기', () => {
   });
 
   it('그림을 그리기 시작한 문제는 건너뛸 수 없다', () => {
-    const game = markDrawingReceived(newGame());
+    const game = markGuessBegun(newGame(), T0 + 500);
     expect(skipTurn(game, 'turn-1', T0 + 1_000)).toBe(game);
   });
 
   it('앞 문제에 그림을 그렸어도 다음 문제는 건너뛸 수 있다', () => {
-    const drawn = markDrawingReceived(newGame());
+    const drawn = markGuessBegun(newGame(), T0 + 500);
     const result = moveToNextTurnStateIfDue(drawn, END);
     const second = moveToNextTurnStateIfDue(result, END + 2_000);
     const skipped = skipTurn(second, 'turn-2', END + 3_000);

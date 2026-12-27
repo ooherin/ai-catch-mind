@@ -4,6 +4,7 @@ export interface Turn {
   id: string;
   word: string;
   hasDrawing: boolean;
+  hasLastGuess: boolean;
   guesses: string[];
   outcome: TurnOutcome | null;
 }

@@ -24,6 +24,7 @@ export default tseslint.config(
     rules: {
       'local/exhaustive-switch': 'error',
       'local/no-readonly': 'error',
+      '@typescript-eslint/no-non-null-assertion': 'error',
     },
   },
   {

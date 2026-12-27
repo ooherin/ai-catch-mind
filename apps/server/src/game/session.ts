@@ -8,8 +8,8 @@ import {
 import {
   moveToNextTurnStateIfDue,
   judgeGuess,
-  markDrawingReceived,
-  canDraw,
+  markGuessBegun,
+  canBeginGuess,
   createGame,
   currentTurn,
   scoreOf,
@@ -52,14 +52,16 @@ export class GameSession {
     this.update(skipTurn(this.game, turnId, now), now);
   }
 
-  beginGuess(turnId: string, seq: number): boolean {
-    if (this.pendingGuess || !canDraw(this.game, turnId, Date.now()))
-      return false;
+  canBeginGuess(turnId: string): boolean {
+    return !this.pendingGuess && canBeginGuess(this.game, turnId, Date.now());
+  }
 
-    this.game = markDrawingReceived(this.game);
+  beginGuess(turnId: string, seq: number): void {
+    if (!this.canBeginGuess(turnId)) return;
+
+    this.game = markGuessBegun(this.game, Date.now());
     this.pendingGuess = { turnId, seq };
     this.send({ type: ServerMessageType.AiThinking, turnId, seq });
-    return true;
   }
 
   finishGuess(
@@ -139,21 +141,21 @@ export class GameSession {
           serverNow: now,
         });
       case TurnStateName.Result:
+        if (!turn.outcome) return;
+
         return this.send({
           type: ServerMessageType.TurnEnded,
           turnId: turn.id,
-          outcome: turn.outcome!,
+          outcome: turn.outcome,
           score: scoreOf(game),
         });
       case TurnStateName.GameEnded:
         return this.send({
           type: ServerMessageType.GameEnded,
           score: scoreOf(game),
-          turns: game.turns.map(({ word, outcome, guesses }) => ({
-            word,
-            outcome: outcome!,
-            guesses,
-          })),
+          turns: game.turns.flatMap(({ word, outcome, guesses }) =>
+            outcome ? [{ word, outcome, guesses }] : [],
+          ),
         });
       default:
         return exhaustiveCheck(game.turnState);

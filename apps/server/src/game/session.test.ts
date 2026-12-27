@@ -22,7 +22,10 @@ const turnId = () => {
   const started = sent.filter(
     (message) => message.type === ServerMessageType.TurnStarted,
   );
-  return started.at(-1)!.turnId;
+  const last = started.at(-1);
+  if (!last) throw new Error('시작한 문제가 없습니다.');
+
+  return last.turnId;
 };
 
 beforeEach(() => {
@@ -72,7 +75,7 @@ describe('GameSession', () => {
   it('정답이면 추측, 결과, 다음 문제 순서로 알린다', () => {
     const first = turnId();
     vi.advanceTimersByTime(4_000);
-    expect(session.beginGuess(first, 1)).toBe(true);
+    session.beginGuess(first, 1);
     vi.advanceTimersByTime(1_000);
     session.finishGuess(first, 1, say('자전거'));
     vi.advanceTimersByTime(2_000);
@@ -89,10 +92,14 @@ describe('GameSession', () => {
   });
 
   it('AI 호출은 동시에 하나만 허용한다', () => {
-    expect(session.beginGuess(turnId(), 1)).toBe(true);
-    expect(session.beginGuess(turnId(), 2)).toBe(false);
+    session.beginGuess(turnId(), 1);
+    expect(session.canBeginGuess(turnId())).toBe(false);
+    session.beginGuess(turnId(), 2);
+    expect(
+      types().filter((type) => type === ServerMessageType.AiThinking),
+    ).toHaveLength(1);
     session.finishGuess(turnId(), 1, null);
-    expect(session.beginGuess(turnId(), 2)).toBe(true);
+    expect(session.canBeginGuess(turnId())).toBe(true);
   });
 
   it('15초 전에 보낸 그림의 정답은 18초 전에 오면 점수가 된다', () => {
@@ -128,12 +135,26 @@ describe('GameSession', () => {
     expect(sent.at(-1)).toMatchObject({ type: ServerMessageType.TurnEnded });
   });
 
-  it('15초가 끝나면 새 AI 호출을 시작하지 않는다', () => {
+  it('15초가 끝나면 마지막 그림으로 한 번만 더 추측한다', () => {
     session.beginGuess(turnId(), 1);
-    vi.advanceTimersByTime(14_000);
-    session.finishGuess(turnId(), 1, null);
+    vi.advanceTimersByTime(15_500);
+    session.finishGuess(turnId(), 1, say('안경'));
+    expect(session.canBeginGuess(turnId())).toBe(true);
+    session.beginGuess(turnId(), 2);
     vi.advanceTimersByTime(1_000);
-    expect(session.beginGuess(turnId(), 2)).toBe(false);
+    session.finishGuess(turnId(), 2, say('안경'));
+    expect(session.canBeginGuess(turnId())).toBe(false);
+  });
+
+  it('마지막 그림의 추측이 맞으면 점수가 된다', () => {
+    vi.advanceTimersByTime(15_500);
+    session.beginGuess(turnId(), 1);
+    vi.advanceTimersByTime(2_000);
+    session.finishGuess(turnId(), 1, say('자전거'));
+    expect(sent.at(-1)).toMatchObject({
+      outcome: TurnOutcome.Correct,
+      score: 1,
+    });
   });
 
   it('이전 문제의 늦은 응답은 새 문제의 호출을 건드리지 않는다', () => {
@@ -147,7 +168,7 @@ describe('GameSession', () => {
     session.finishGuess(first, 1, say('고양이'));
 
     expect(sent).toHaveLength(before);
-    expect(session.beginGuess(second, 3)).toBe(false);
+    expect(session.canBeginGuess(second)).toBe(false);
   });
 
   it('그림을 보내기 전에는 건너뛸 수 있다', () => {

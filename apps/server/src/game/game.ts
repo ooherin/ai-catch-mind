@@ -17,7 +17,10 @@ import {
 } from './game-type';
 
 export function currentTurn(game: Game): Turn {
-  return game.turns[game.turnIndex]!;
+  const turn = game.turns[game.turnIndex];
+  if (!turn) throw new Error('현재 문제가 없습니다.');
+
+  return turn;
 }
 
 export function scoreOf(game: Game): number {
@@ -33,6 +36,17 @@ export function canDraw(game: Game, turnId: string, now: number): boolean {
   );
 }
 
+export function canBeginGuess(
+  game: Game,
+  turnId: string,
+  now: number,
+): boolean {
+  const canUseLastGuess =
+    canAnswer(game, turnId, now) && !currentTurn(game).hasLastGuess;
+
+  return canDraw(game, turnId, now) || canUseLastGuess;
+}
+
 export function createGame(
   turns: { id: string; word: string }[],
   now: number,
@@ -43,6 +57,7 @@ export function createGame(
     turns: turns.map((turn) => ({
       ...turn,
       hasDrawing: false,
+      hasLastGuess: false,
       guesses: [],
       outcome: null,
     })),
@@ -51,8 +66,10 @@ export function createGame(
   };
 }
 
-export function markDrawingReceived(game: Game): Game {
-  return updateTurn(game, { hasDrawing: true });
+export function markGuessBegun(game: Game, now: number): Game {
+  const isLastGuess = !canDraw(game, currentTurn(game).id, now);
+
+  return updateTurn(game, { hasDrawing: true, hasLastGuess: isLastGuess });
 }
 
 export function skipTurn(game: Game, turnId: string, now: number): Game {
@@ -67,21 +84,20 @@ export function judgeGuess(
   guess: Guess,
   now: number,
 ): JudgedGuess {
-  const { id, word, guesses } = currentTurn(game);
-  const canAcceptGuess =
-    game.turnState.name === TurnStateName.Drawing &&
-    id === turnId &&
-    now < game.turnState.endsAt;
+  const { word, guesses } = currentTurn(game);
 
-  if (!canAcceptGuess) return ignoreGuess(game, IgnoredReason.Timeout);
+  if (!canAnswer(game, turnId, now))
+    return ignoreGuess(game, IgnoredReason.Timeout);
   if (guess.containsText) return ignoreGuess(game, IgnoredReason.ContainsText);
 
-  const guessed = updateTurn(game, { guesses: [...guesses, guess.text] });
+  const gameWithGuess = updateTurn(game, {
+    guesses: [...guesses, guess.text],
+  });
   if (!isCorrectGuess(word, guess.text))
-    return { game: guessed, decision: { type: GuessDecisionType.Wrong } };
+    return { game: gameWithGuess, decision: { type: GuessDecisionType.Wrong } };
 
   return {
-    game: endTurn(guessed, TurnOutcome.Correct, now),
+    game: endTurn(gameWithGuess, TurnOutcome.Correct, now),
     decision: { type: GuessDecisionType.Correct },
   };
 }
@@ -98,6 +114,14 @@ export function moveToNextTurnStateIfDue(game: Game, now: number): Game {
   return turnIndex < game.turns.length
     ? { ...game, turnIndex, turnState: createDrawingState(now) }
     : { ...game, turnState: { name: TurnStateName.GameEnded } };
+}
+
+function canAnswer(game: Game, turnId: string, now: number): boolean {
+  return (
+    game.turnState.name === TurnStateName.Drawing &&
+    currentTurn(game).id === turnId &&
+    now < game.turnState.endsAt
+  );
 }
 
 function ignoreGuess(game: Game, reason: IgnoredReason): JudgedGuess {
