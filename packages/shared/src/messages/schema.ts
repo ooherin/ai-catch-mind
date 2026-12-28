@@ -56,7 +56,6 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     guess: z.string(),
     monologue: z.string(),
     correct: z.boolean(),
-    containsText: z.boolean(),
   }),
   z.object({
     type: z.literal(ServerMessageType.TurnEnded),

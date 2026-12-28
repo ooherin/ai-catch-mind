@@ -4,18 +4,23 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=esm --external:express --outfile=dist/index.js",
+    "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
+    "guess": "tsx --env-file-if-exists=../../.env src/try-guess.ts",
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=esm --external:express --external:ws --external:@anthropic-ai/sdk --outfile=dist/index.js",
     "start": "node dist/index.js",
     "typecheck": "tsc"
   },
   "dependencies": {
     "@ai-catch-mind/shared": "workspace:*",
+    "@anthropic-ai/sdk": "^1.25.0",
     "es-toolkit": "^1.54.0",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "ws": "^8.23.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
+    "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.16"
   }

@@ -1,6 +1,8 @@
 import {
   AI_ANSWER_EXTRA_MS,
+  CORRECT_RESULT_MS,
   DRAWING_DURATION_MS,
+  MAX_GUESSES_PER_TURN,
   TURN_RESULT_MS,
   TurnOutcome,
 } from '@ai-catch-mind/shared';
@@ -41,10 +43,10 @@ export function canBeginGuess(
   turnId: string,
   now: number,
 ): boolean {
-  const canUseLastGuess =
-    canAnswer(game, turnId, now) && !currentTurn(game).hasLastGuess;
-
-  return canDraw(game, turnId, now) || canUseLastGuess;
+  return (
+    canAnswer(game, turnId, now) &&
+    currentTurn(game).guessCount < MAX_GUESSES_PER_TURN
+  );
 }
 
 export function createGame(
@@ -57,7 +59,7 @@ export function createGame(
     turns: turns.map((turn) => ({
       ...turn,
       hasDrawing: false,
-      hasLastGuess: false,
+      guessCount: 0,
       guesses: [],
       outcome: null,
     })),
@@ -66,10 +68,14 @@ export function createGame(
   };
 }
 
-export function markGuessBegun(game: Game, now: number): Game {
-  const isLastGuess = !canDraw(game, currentTurn(game).id, now);
+export function markDrawingReceived(game: Game, turnId: string): Game {
+  return currentTurn(game).id === turnId
+    ? updateTurn(game, { hasDrawing: true })
+    : game;
+}
 
-  return updateTurn(game, { hasDrawing: true, hasLastGuess: isLastGuess });
+export function markGuessBegun(game: Game): Game {
+  return updateTurn(game, { guessCount: currentTurn(game).guessCount + 1 });
 }
 
 export function skipTurn(game: Game, turnId: string, now: number): Game {
@@ -88,7 +94,8 @@ export function judgeGuess(
 
   if (!canAnswer(game, turnId, now))
     return ignoreGuess(game, IgnoredReason.Timeout);
-  if (guess.containsText) return ignoreGuess(game, IgnoredReason.ContainsText);
+  if (guesses.some((wrongGuess) => isCorrectGuess(wrongGuess, guess.text)))
+    return ignoreGuess(game, IgnoredReason.Repeated);
 
   const gameWithGuess = updateTurn(game, {
     guesses: [...guesses, guess.text],
@@ -139,9 +146,12 @@ function createDrawingState(now: number): TurnState {
 }
 
 function endTurn(game: Game, outcome: TurnOutcome, now: number): Game {
+  const resultMs =
+    outcome === TurnOutcome.Correct ? CORRECT_RESULT_MS : TURN_RESULT_MS;
+
   return {
     ...updateTurn(game, { outcome }),
-    turnState: { name: TurnStateName.Result, endsAt: now + TURN_RESULT_MS },
+    turnState: { name: TurnStateName.Result, endsAt: now + resultMs },
   };
 }
 

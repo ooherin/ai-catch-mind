@@ -1,4 +1,5 @@
 import {
+  MAX_GUESSES_PER_TURN,
   ServerMessageType,
   TurnOutcome,
   serverMessageSchema,
@@ -11,7 +12,6 @@ const words = ['자전거', '고양이', '우산', '피자', '기린'];
 const say = (text: string) => ({
   text,
   monologue: '음, 뭘까?',
-  containsText: false,
 });
 
 let sent: ServerMessage[];
@@ -27,6 +27,8 @@ const turnId = () => {
 
   return last.turnId;
 };
+
+const drawForAWhile = () => vi.advanceTimersByTime(8_000);
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -48,13 +50,13 @@ describe('GameSession', () => {
     expect(sent[1]).toMatchObject({
       turnNumber: 1,
       word: '자전거',
-      drawingEndsAt: Date.now() + 15_000,
+      drawingEndsAt: Date.now() + 30_000,
       serverNow: Date.now(),
     });
   });
 
-  it('아무것도 하지 않아도 5문제를 지나 100초 뒤에 끝난다', () => {
-    vi.advanceTimersByTime(99_999);
+  it('아무것도 하지 않아도 5문제를 지나 175초 뒤에 끝난다', () => {
+    vi.advanceTimersByTime(174_999);
     expect(types()).not.toContain(ServerMessageType.GameEnded);
     vi.advanceTimersByTime(1);
     expect(sent.at(-1)).toEqual({
@@ -74,7 +76,7 @@ describe('GameSession', () => {
 
   it('정답이면 추측, 결과, 다음 문제 순서로 알린다', () => {
     const first = turnId();
-    vi.advanceTimersByTime(4_000);
+    drawForAWhile();
     session.beginGuess(first, 1);
     vi.advanceTimersByTime(1_000);
     session.finishGuess(first, 1, say('자전거'));
@@ -92,19 +94,19 @@ describe('GameSession', () => {
   });
 
   it('AI 호출은 동시에 하나만 허용한다', () => {
+    drawForAWhile();
     session.beginGuess(turnId(), 1);
     expect(session.canBeginGuess(turnId())).toBe(false);
     session.beginGuess(turnId(), 2);
     expect(
       types().filter((type) => type === ServerMessageType.AiThinking),
     ).toHaveLength(1);
-    session.finishGuess(turnId(), 1, null);
-    expect(session.canBeginGuess(turnId())).toBe(true);
   });
 
-  it('15초 전에 보낸 그림의 정답은 18초 전에 오면 점수가 된다', () => {
+  it('30초 전에 보낸 그림의 정답은 33초 전에 오면 점수가 된다', () => {
+    drawForAWhile();
     session.beginGuess(turnId(), 1);
-    vi.advanceTimersByTime(17_900);
+    vi.advanceTimersByTime(24_900);
     expect(types()).not.toContain(ServerMessageType.TurnEnded);
     session.finishGuess(turnId(), 1, say('자전거'));
     expect(sent.at(-1)).toMatchObject({
@@ -113,9 +115,10 @@ describe('GameSession', () => {
     });
   });
 
-  it('응답이 18초까지 오지 않으면 시간 초과로 끝낸다', () => {
+  it('응답이 33초까지 오지 않으면 시간 초과로 끝낸다', () => {
+    drawForAWhile();
     session.beginGuess(turnId(), 1);
-    vi.advanceTimersByTime(18_000);
+    vi.advanceTimersByTime(25_000);
     expect(sent.at(-1)).toMatchObject({
       outcome: TurnOutcome.Timeout,
       score: 0,
@@ -125,9 +128,10 @@ describe('GameSession', () => {
   it.each([
     ['오답', say('안경')],
     ['실패', null],
-  ])('15초 뒤에 온 응답이 %s여도 18초에 끝낸다', (_, result) => {
+  ])('30초 뒤에 온 응답이 %s여도 33초에 끝낸다', (_, result) => {
+    drawForAWhile();
     session.beginGuess(turnId(), 1);
-    vi.advanceTimersByTime(15_500);
+    vi.advanceTimersByTime(22_500);
     session.finishGuess(turnId(), 1, result);
     vi.advanceTimersByTime(2_499);
     expect(types()).not.toContain(ServerMessageType.TurnEnded);
@@ -135,19 +139,16 @@ describe('GameSession', () => {
     expect(sent.at(-1)).toMatchObject({ type: ServerMessageType.TurnEnded });
   });
 
-  it('15초가 끝나면 마지막 그림으로 한 번만 더 추측한다', () => {
-    session.beginGuess(turnId(), 1);
-    vi.advanceTimersByTime(15_500);
-    session.finishGuess(turnId(), 1, say('안경'));
-    expect(session.canBeginGuess(turnId())).toBe(true);
-    session.beginGuess(turnId(), 2);
-    vi.advanceTimersByTime(1_000);
-    session.finishGuess(turnId(), 2, say('안경'));
+  it('문제마다 정해진 횟수까지만 추측한다', () => {
+    for (let seq = 1; seq <= MAX_GUESSES_PER_TURN; seq += 1) {
+      session.beginGuess(turnId(), seq);
+      session.finishGuess(turnId(), seq, say('안경'));
+    }
     expect(session.canBeginGuess(turnId())).toBe(false);
   });
 
   it('마지막 그림의 추측이 맞으면 점수가 된다', () => {
-    vi.advanceTimersByTime(15_500);
+    vi.advanceTimersByTime(30_500);
     session.beginGuess(turnId(), 1);
     vi.advanceTimersByTime(2_000);
     session.finishGuess(turnId(), 1, say('자전거'));
@@ -159,9 +160,11 @@ describe('GameSession', () => {
 
   it('이전 문제의 늦은 응답은 새 문제의 호출을 건드리지 않는다', () => {
     const first = turnId();
+    drawForAWhile();
     session.beginGuess(first, 1);
-    vi.advanceTimersByTime(20_000);
+    vi.advanceTimersByTime(27_000);
     const second = turnId();
+    drawForAWhile();
     session.beginGuess(second, 2);
     const before = sent.length;
 
@@ -179,22 +182,27 @@ describe('GameSession', () => {
     });
   });
 
-  it('그림을 보낸 뒤에는 AI 응답이 실패해도 건너뛸 수 없다', () => {
-    session.beginGuess(turnId(), 1);
-    session.skip(turnId());
-    session.finishGuess(turnId(), 1, null);
+  it('첫 추측 전에도 그림을 보낸 뒤에는 건너뛸 수 없다', () => {
+    session.receiveDrawing(turnId());
     session.skip(turnId());
     expect(types()).not.toContain(ServerMessageType.TurnEnded);
   });
 
-  it('글자가 있는 정답은 알리되 점수로 치지 않는다', () => {
+  it('AI가 모르겠다고 하면 추측을 알리지 않는다', () => {
+    drawForAWhile();
     session.beginGuess(turnId(), 1);
-    session.finishGuess(turnId(), 1, { ...say('자전거'), containsText: true });
-    expect(sent.at(-1)).toMatchObject({
-      type: ServerMessageType.AiGuess,
-      correct: false,
-      containsText: true,
-    });
+    session.finishGuess(turnId(), 1, null);
+    expect(types()).not.toContain(ServerMessageType.AiGuess);
+  });
+
+  it('이미 틀린 답을 다시 말하면 알리지 않는다', () => {
+    for (const seq of [1, 2]) {
+      session.beginGuess(turnId(), seq);
+      session.finishGuess(turnId(), seq, say('안경'));
+    }
+    expect(
+      types().filter((type) => type === ServerMessageType.AiGuess),
+    ).toHaveLength(1);
   });
 
   it('멈추면 더는 메시지를 보내지 않는다', () => {
@@ -207,9 +215,10 @@ describe('GameSession', () => {
   it('보내는 메시지는 모두 공유 스키마에 맞는다', () => {
     session.skip(turnId());
     vi.advanceTimersByTime(2_000);
+    drawForAWhile();
     session.beginGuess(turnId(), 1);
     session.finishGuess(turnId(), 1, say('안경'));
-    vi.advanceTimersByTime(100_000);
+    vi.advanceTimersByTime(150_000);
     expect(types()).toContain(ServerMessageType.GameEnded);
     for (const message of sent) {
       expect(serverMessageSchema.safeParse(message).success).toBe(true);

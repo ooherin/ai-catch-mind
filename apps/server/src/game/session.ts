@@ -8,6 +8,7 @@ import {
 import {
   moveToNextTurnStateIfDue,
   judgeGuess,
+  markDrawingReceived,
   markGuessBegun,
   canBeginGuess,
   createGame,
@@ -17,10 +18,9 @@ import {
 } from './game';
 import {
   GuessDecisionType,
-  IgnoredReason,
   TurnStateName,
+  type AiGuess,
   type Game,
-  type Guess,
 } from './game-type';
 import { pickWords } from './pick-words';
 
@@ -47,9 +47,17 @@ export class GameSession {
     this.schedule(now);
   }
 
+  get guesses(): string[] {
+    return currentTurn(this.game).guesses;
+  }
+
   skip(turnId: string): void {
     const now = Date.now();
     this.update(skipTurn(this.game, turnId, now), now);
+  }
+
+  receiveDrawing(turnId: string): void {
+    this.game = markDrawingReceived(this.game, turnId);
   }
 
   canBeginGuess(turnId: string): boolean {
@@ -59,18 +67,19 @@ export class GameSession {
   beginGuess(turnId: string, seq: number): void {
     if (!this.canBeginGuess(turnId)) return;
 
-    this.game = markGuessBegun(this.game, Date.now());
+    this.game = markGuessBegun(this.game);
     this.pendingGuess = { turnId, seq };
     this.send({ type: ServerMessageType.AiThinking, turnId, seq });
   }
 
-  finishGuess(
-    turnId: string,
-    seq: number,
-    result: (Guess & { monologue: string }) | null,
-  ): void {
-    if (this.pendingGuess?.turnId !== turnId || this.pendingGuess.seq !== seq)
-      return;
+  isWaitingFor(turnId: string, seq: number): boolean {
+    return (
+      this.pendingGuess?.turnId === turnId && this.pendingGuess.seq === seq
+    );
+  }
+
+  finishGuess(turnId: string, seq: number, result: AiGuess | null): void {
+    if (!this.isWaitingFor(turnId, seq)) return;
 
     this.pendingGuess = null;
 
@@ -78,11 +87,7 @@ export class GameSession {
 
     const now = Date.now();
     const { game, decision } = judgeGuess(this.game, turnId, result, now);
-    const isTimeout =
-      decision.type === GuessDecisionType.Ignored &&
-      decision.reason === IgnoredReason.Timeout;
-
-    if (isTimeout) return;
+    if (decision.type === GuessDecisionType.Ignored) return;
 
     this.send({
       type: ServerMessageType.AiGuess,
@@ -91,7 +96,6 @@ export class GameSession {
       guess: result.text,
       monologue: result.monologue,
       correct: decision.type === GuessDecisionType.Correct,
-      containsText: result.containsText,
     });
     this.update(game, now);
   }

@@ -77,7 +77,6 @@ describe('parseServerMessage', () => {
       guess: '안경',
       monologue: '동그라미가 두 개네.',
       correct: false,
-      containsText: false,
     },
     {
       type: ServerMessageType.TurnEnded,
