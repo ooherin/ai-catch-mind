@@ -1,13 +1,44 @@
-import { DRAWING_DURATION_MS, TURNS_PER_GAME } from '@ai-catch-mind/shared';
+import { ResultAlbum } from './components/album';
+import { CatChatPanel } from './components/cat-panel';
+import { DrawingPanel } from './components/drawing-panel';
+import { ScoreBoard } from './components/score-board';
+import { useDrawing } from './drawing/use-drawing';
+import { GameStatus, catMoodOf } from './game/game-view';
+import { useGame } from './game/use-game';
 
 export function App() {
+  const drawing = useDrawing();
+  const game = useGame(drawing);
+  const { view } = game;
+
   return (
-    <main>
-      <h1>AI Catch Mind</h1>
-      <p>
-        그림을 그리면 AI가 맞혀요. 문제마다 {DRAWING_DURATION_MS / 1000}초, 한
-        판은 {TURNS_PER_GAME}문제예요.
-      </p>
-    </main>
+    <div className="game">
+      <header>
+        <h1>루루의 캐치마인드</h1>
+        {view.status === GameStatus.Playing && (
+          <ScoreBoard totalTurns={view.totalTurns} results={view.results} />
+        )}
+      </header>
+
+      {view.status === GameStatus.Ended ? (
+        <ResultAlbum
+          items={view.album}
+          score={view.score}
+          onRestart={game.start}
+        />
+      ) : (
+        <DrawingPanel
+          drawing={drawing}
+          game={game}
+          isToolsShow={view.status === 'playing'}
+        />
+      )}
+
+      <CatChatPanel
+        mood={catMoodOf(view)}
+        speech={view.speech}
+        isThinking={view.thinkingSeq !== null}
+      />
+    </div>
   );
 }
