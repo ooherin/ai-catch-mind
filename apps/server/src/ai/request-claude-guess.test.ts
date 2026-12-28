@@ -5,7 +5,6 @@ import { createClaudeGuessRequest } from './request-claude-guess';
 const answer = {
   guess: '고양이',
   monologue: '귀가 뾰족하네!',
-  containsText: false,
 };
 
 function prepare(reply: { stop_reason: string; content: unknown[] }) {
@@ -41,7 +40,6 @@ it('그림과 이미 틀린 추측을 보내고 정해진 형식의 답을 받�
   await expect(requestGuess(request(['안경', '모자']))).resolves.toEqual({
     text: '고양이',
     monologue: '귀가 뾰족하네!',
-    containsText: false,
   });
   expect(bodies).toHaveLength(1);
   expect(JSON.stringify(bodies)).toContain('iVBORw0KGgo=');

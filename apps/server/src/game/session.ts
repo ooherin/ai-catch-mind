@@ -10,7 +10,6 @@ import {
   judgeGuess,
   markDrawingReceived,
   markGuessBegun,
-  msUntilFirstGuess,
   canBeginGuess,
   createGame,
   currentTurn,
@@ -19,7 +18,6 @@ import {
 } from './game';
 import {
   GuessDecisionType,
-  IgnoredReason,
   TurnStateName,
   type AiGuess,
   type Game,
@@ -62,10 +60,6 @@ export class GameSession {
     this.game = markDrawingReceived(this.game, turnId);
   }
 
-  msUntilFirstGuess(): number {
-    return msUntilFirstGuess(this.game, Date.now());
-  }
-
   canBeginGuess(turnId: string): boolean {
     return !this.pendingGuess && canBeginGuess(this.game, turnId, Date.now());
   }
@@ -73,7 +67,7 @@ export class GameSession {
   beginGuess(turnId: string, seq: number): void {
     if (!this.canBeginGuess(turnId)) return;
 
-    this.game = markGuessBegun(this.game, Date.now());
+    this.game = markGuessBegun(this.game);
     this.pendingGuess = { turnId, seq };
     this.send({ type: ServerMessageType.AiThinking, turnId, seq });
   }
@@ -93,11 +87,7 @@ export class GameSession {
 
     const now = Date.now();
     const { game, decision } = judgeGuess(this.game, turnId, result, now);
-    const isTimeout =
-      decision.type === GuessDecisionType.Ignored &&
-      decision.reason === IgnoredReason.Timeout;
-
-    if (isTimeout) return;
+    if (decision.type === GuessDecisionType.Ignored) return;
 
     this.send({
       type: ServerMessageType.AiGuess,
@@ -106,7 +96,6 @@ export class GameSession {
       guess: result.text,
       monologue: result.monologue,
       correct: decision.type === GuessDecisionType.Correct,
-      containsText: result.containsText,
     });
     this.update(game, now);
   }

@@ -1,4 +1,4 @@
-import { TurnOutcome } from '@ai-catch-mind/shared';
+import { MAX_GUESSES_PER_TURN, TurnOutcome } from '@ai-catch-mind/shared';
 import { describe, expect, it } from 'vitest';
 import {
   moveToNextTurnStateIfDue,
@@ -15,8 +15,8 @@ import {
 import { GuessDecisionType, IgnoredReason, TurnStateName } from './game-type';
 
 const T0 = 1_000_000;
-const DRAWING_END = T0 + 15_000;
-const END = T0 + 18_000;
+const DRAWING_END = T0 + 30_000;
+const END = T0 + 33_000;
 
 const newGame = () =>
   createGame(
@@ -26,7 +26,7 @@ const newGame = () =>
     })),
     T0,
   );
-const say = (text: string) => ({ text, containsText: false });
+const say = (text: string) => ({ text });
 
 describe('추측', () => {
   it('맞히면 1점을 얻고 문제가 바로 끝난다', () => {
@@ -41,7 +41,7 @@ describe('추측', () => {
     expect(currentTurn(game).outcome).toBe(TurnOutcome.Correct);
     expect(game.turnState).toEqual({
       name: TurnStateName.Result,
-      endsAt: T0 + 5_000,
+      endsAt: T0 + 4_500,
     });
   });
 
@@ -56,25 +56,26 @@ describe('추측', () => {
     expect(currentTurn(game).guesses).toEqual(['안경']);
     expect(game.turnState).toEqual({
       name: TurnStateName.Drawing,
-      firstGuessAt: T0 + 8_000,
       drawingEndsAt: DRAWING_END,
       endsAt: END,
     });
   });
 
-  it('글자가 있으면 정답이어도 무효이고, 틀린 답으로 기록하지 않는다', () => {
-    const { game, decision } = judgeGuess(
+  it('이미 틀린 답은 띄어쓰기만 달라도 무시하고 다시 기록하지 않는다', () => {
+    const { game } = judgeGuess(
       newGame(),
       'turn-1',
-      { text: '자전거', containsText: true },
+      say('돋보기 안경'),
       T0 + 3_000,
     );
-    expect(decision).toEqual({
-      type: GuessDecisionType.Ignored,
-      reason: IgnoredReason.ContainsText,
+    const result = judgeGuess(game, 'turn-1', say('돋보기안경'), T0 + 10_000);
+    expect(result).toEqual({
+      game,
+      decision: {
+        type: GuessDecisionType.Ignored,
+        reason: IgnoredReason.Repeated,
+      },
     });
-    expect(scoreOf(game)).toBe(0);
-    expect(currentTurn(game).guesses).toEqual([]);
   });
 
   it('이전 문제의 늦은 추측은 다음 문제에 영향을 주지 않는다', () => {
@@ -103,10 +104,10 @@ describe('추측', () => {
   });
 
   it.each([
-    ['15초 직후', { type: GuessDecisionType.Correct }, DRAWING_END],
-    ['18초가 되기 직전', { type: GuessDecisionType.Correct }, END - 1],
+    ['30초 직후', { type: GuessDecisionType.Correct }, DRAWING_END],
+    ['33초가 되기 직전', { type: GuessDecisionType.Correct }, END - 1],
     [
-      '18초가 된 순간',
+      '33초가 된 순간',
       { type: GuessDecisionType.Ignored, reason: IgnoredReason.Timeout },
       END,
     ],
@@ -117,30 +118,26 @@ describe('추측', () => {
 });
 
 describe('시간', () => {
-  it('15초가 되기 직전까지 그릴 수 있다', () => {
+  it('30초가 되기 직전까지 그릴 수 있다', () => {
     expect(canDraw(newGame(), 'turn-1', DRAWING_END - 1)).toBe(true);
     expect(canDraw(newGame(), 'turn-1', DRAWING_END)).toBe(false);
   });
 
-  it('8초부터 추측을 시작할 수 있다', () => {
-    expect(canBeginGuess(newGame(), 'turn-1', T0 + 7_999)).toBe(false);
-    expect(canBeginGuess(newGame(), 'turn-1', T0 + 8_000)).toBe(true);
+  it('문제마다 정해진 횟수까지만 추측을 시작할 수 있다', () => {
+    let game = newGame();
+    for (let count = 0; count < MAX_GUESSES_PER_TURN; count += 1) {
+      expect(canBeginGuess(game, 'turn-1', T0 + 3_000)).toBe(true);
+      game = markGuessBegun(game);
+    }
+    expect(canBeginGuess(game, 'turn-1', T0 + 3_000)).toBe(false);
   });
 
-  it('15초 전과 후에 한 번씩만 추측을 시작할 수 있다', () => {
-    const first = markGuessBegun(newGame(), T0 + 8_000);
-    expect(canBeginGuess(first, 'turn-1', DRAWING_END - 1)).toBe(false);
-    expect(canBeginGuess(first, 'turn-1', DRAWING_END)).toBe(true);
-    const last = markGuessBegun(first, DRAWING_END);
-    expect(canBeginGuess(last, 'turn-1', DRAWING_END + 1)).toBe(false);
-  });
-
-  it('18초가 되기 직전까지 마지막 추측을 시작할 수 있다', () => {
+  it('33초가 되기 직전까지 마지막 추측을 시작할 수 있다', () => {
     expect(canBeginGuess(newGame(), 'turn-1', END - 1)).toBe(true);
     expect(canBeginGuess(newGame(), 'turn-1', END)).toBe(false);
   });
 
-  it('18초가 되면 점수 없이 문제가 끝난다', () => {
+  it('33초가 되면 점수 없이 문제가 끝난다', () => {
     const game = newGame();
     expect(moveToNextTurnStateIfDue(game, END - 1)).toBe(game);
     const ended = moveToNextTurnStateIfDue(game, END);
@@ -148,7 +145,7 @@ describe('시간', () => {
     expect(scoreOf(ended)).toBe(0);
   });
 
-  it('15초 뒤에 오답이 와도 18초까지 기다린다', () => {
+  it('30초 뒤에 오답이 와도 33초까지 기다린다', () => {
     const { game } = judgeGuess(
       newGame(),
       'turn-1',
@@ -158,16 +155,15 @@ describe('시간', () => {
     expect(moveToNextTurnStateIfDue(game, END - 1)).toBe(game);
   });
 
-  it('결과를 2초 보여준 뒤 다음 문제에 새로 15초를 준다', () => {
+  it('결과를 2초 보여준 뒤 다음 문제에 새로 30초를 준다', () => {
     const result = skipTurn(newGame(), 'turn-1', T0 + 1_000);
     expect(moveToNextTurnStateIfDue(result, T0 + 2_999)).toBe(result);
     const next = moveToNextTurnStateIfDue(result, T0 + 3_000);
     expect(currentTurn(next).id).toBe('turn-2');
     expect(next.turnState).toEqual({
       name: TurnStateName.Drawing,
-      firstGuessAt: T0 + 11_000,
-      drawingEndsAt: T0 + 18_000,
-      endsAt: T0 + 21_000,
+      drawingEndsAt: T0 + 33_000,
+      endsAt: T0 + 36_000,
     });
   });
 
@@ -191,7 +187,7 @@ describe('건너뛰기', () => {
 
   it.each([
     ['다른 문제의', 'turn-2', T0 + 1_000],
-    ['15초가 끝난 뒤의', 'turn-1', DRAWING_END],
+    ['30초가 끝난 뒤의', 'turn-1', DRAWING_END],
   ])('%s 건너뛰기는 무시한다', (_, turnId, now) => {
     const game = newGame();
     expect(skipTurn(game, turnId, now)).toBe(game);

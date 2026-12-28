@@ -1,7 +1,8 @@
 import {
   AI_ANSWER_EXTRA_MS,
-  FIRST_GUESS_DELAY_MS,
+  CORRECT_RESULT_MS,
   DRAWING_DURATION_MS,
+  MAX_GUESSES_PER_TURN,
   TURN_RESULT_MS,
   TurnOutcome,
 } from '@ai-catch-mind/shared';
@@ -42,18 +43,10 @@ export function canBeginGuess(
   turnId: string,
   now: number,
 ): boolean {
-  if (!canAnswer(game, turnId, now) || msUntilFirstGuess(game, now) > 0)
-    return false;
-
-  const { hasFirstGuess, hasLastGuess } = currentTurn(game);
-
-  return canDraw(game, turnId, now) ? !hasFirstGuess : !hasLastGuess;
-}
-
-export function msUntilFirstGuess(game: Game, now: number): number {
-  if (game.turnState.name !== TurnStateName.Drawing) return 0;
-
-  return Math.max(0, game.turnState.firstGuessAt - now);
+  return (
+    canAnswer(game, turnId, now) &&
+    currentTurn(game).guessCount < MAX_GUESSES_PER_TURN
+  );
 }
 
 export function createGame(
@@ -66,8 +59,7 @@ export function createGame(
     turns: turns.map((turn) => ({
       ...turn,
       hasDrawing: false,
-      hasFirstGuess: false,
-      hasLastGuess: false,
+      guessCount: 0,
       guesses: [],
       outcome: null,
     })),
@@ -82,13 +74,8 @@ export function markDrawingReceived(game: Game, turnId: string): Game {
     : game;
 }
 
-export function markGuessBegun(game: Game, now: number): Game {
-  return updateTurn(
-    game,
-    canDraw(game, currentTurn(game).id, now)
-      ? { hasFirstGuess: true }
-      : { hasLastGuess: true },
-  );
+export function markGuessBegun(game: Game): Game {
+  return updateTurn(game, { guessCount: currentTurn(game).guessCount + 1 });
 }
 
 export function skipTurn(game: Game, turnId: string, now: number): Game {
@@ -107,7 +94,8 @@ export function judgeGuess(
 
   if (!canAnswer(game, turnId, now))
     return ignoreGuess(game, IgnoredReason.Timeout);
-  if (guess.containsText) return ignoreGuess(game, IgnoredReason.ContainsText);
+  if (guesses.some((wrongGuess) => isCorrectGuess(wrongGuess, guess.text)))
+    return ignoreGuess(game, IgnoredReason.Repeated);
 
   const gameWithGuess = updateTurn(game, {
     guesses: [...guesses, guess.text],
@@ -152,16 +140,18 @@ function createDrawingState(now: number): TurnState {
 
   return {
     name: TurnStateName.Drawing,
-    firstGuessAt: now + FIRST_GUESS_DELAY_MS,
     drawingEndsAt,
     endsAt: drawingEndsAt + AI_ANSWER_EXTRA_MS,
   };
 }
 
 function endTurn(game: Game, outcome: TurnOutcome, now: number): Game {
+  const resultMs =
+    outcome === TurnOutcome.Correct ? CORRECT_RESULT_MS : TURN_RESULT_MS;
+
   return {
     ...updateTurn(game, { outcome }),
-    turnState: { name: TurnStateName.Result, endsAt: now + TURN_RESULT_MS },
+    turnState: { name: TurnStateName.Result, endsAt: now + resultMs },
   };
 }
 

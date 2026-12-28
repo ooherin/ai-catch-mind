@@ -4,8 +4,7 @@ export interface Turn {
   id: string;
   word: string;
   hasDrawing: boolean;
-  hasFirstGuess: boolean;
-  hasLastGuess: boolean;
+  guessCount: number;
   guesses: string[];
   outcome: TurnOutcome | null;
 }
@@ -21,7 +20,6 @@ export type TurnStateName = (typeof TurnStateName)[keyof typeof TurnStateName];
 export type TurnState =
   | {
       name: typeof TurnStateName.Drawing;
-      firstGuessAt: number;
       drawingEndsAt: number;
       endsAt: number;
     }
@@ -36,7 +34,6 @@ export interface Game {
 
 export interface Guess {
   text: string;
-  containsText: boolean;
 }
 
 export interface AiGuess extends Guess {
@@ -53,7 +50,7 @@ export type GuessDecisionType =
   (typeof GuessDecisionType)[keyof typeof GuessDecisionType];
 
 export const IgnoredReason = {
-  ContainsText: 'contains_text',
+  Repeated: 'repeated',
   Timeout: 'timeout',
 } as const;
 
